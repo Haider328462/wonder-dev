@@ -1,0 +1,1 @@
+{"version":3,"file":"icon-contribution.d.ts","sourceRoot":"","sources":["../../src/electron-main/icon-contribution.ts"],"names":[],"mappings":"AAAA;;;;;;;kFAOkF;AAQlF,OAAO,EAAE,uBAAuB,EAAE,mCAAmC,EAAE,MAAM,yDAAyD,CAAC;AAEvI;;;;GAIG;AACH,qBACa,gBAAiB,YAAW,mCAAmC;IACxE,OAAO,CAAC,WAAW,EAAE,uBAAuB,GAAG,IAAI;IAqBnD,SAAS,CAAC,WAAW,IAAI,MAAM,GAAG,SAAS;CAqB9C"}

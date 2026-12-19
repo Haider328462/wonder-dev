@@ -1,0 +1,785 @@
+/********************************************************************************
+ * Copyright (c) 2026 Haider Afzaal Ghous and contributors.
+ *
+ * This program and the accompanying materials are made available under the
+ * terms of the MIT License, which is available in the project root.
+ *
+ * SPDX-License-Identifier: MIT
+ ********************************************************************************/
+
+/* -------------------------------------------------------------------------- */
+/* Shared helpers                                                              */
+/* -------------------------------------------------------------------------- */
+
+.wonder-muted {
+    color: var(--theia-descriptionForeground);
+}
+
+.wonder-small {
+    font-size: 11px;
+}
+
+.wonder-hint {
+    font-size: 11px;
+}
+
+.wonder-error {
+    color: var(--theia-errorForeground, #f48771);
+}
+
+.wonder-break {
+    word-break: break-all;
+}
+
+.wonder-pad {
+    padding: 6px 10px;
+}
+
+.wonder-sr {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    padding: 0;
+    margin: -1px;
+    overflow: hidden;
+    clip: rect(0, 0, 0, 0);
+    white-space: nowrap;
+    border: 0;
+}
+
+.mono {
+    font-family: var(--theia-monospace-font-family, ui-monospace, SFMono-Regular, Menlo, Consolas, monospace);
+}
+
+.wonder-tone-ok {
+    color: var(--theia-gitDecoration-addedResourceForeground, #3fb950);
+}
+
+.wonder-tone-warn {
+    color: var(--theia-inputValidation-warningForeground, #d29922);
+}
+
+.wonder-tone-bad {
+    color: var(--theia-errorForeground, #f48771);
+}
+
+/* -------------------------------------------------------------------------- */
+/* Buttons and form controls                                                   */
+/* -------------------------------------------------------------------------- */
+
+.wonder-btn {
+    background: var(--theia-button-background, #4f46e5);
+    color: var(--theia-button-foreground, #ffffff);
+    border: 1px solid var(--theia-button-border, transparent);
+    border-radius: 2px;
+    padding: 3px 9px;
+    font-family: var(--theia-ui-font-family);
+    font-size: 12px;
+    line-height: 18px;
+    cursor: pointer;
+    white-space: nowrap;
+}
+
+.wonder-btn:hover:not(:disabled) {
+    background: var(--theia-button-hoverBackground, #4338ca);
+}
+
+.wonder-btn:focus-visible {
+    outline: 1px solid var(--theia-focusBorder);
+    outline-offset: 1px;
+}
+
+.wonder-btn:disabled {
+    opacity: var(--theia-mod-disabled-opacity, 0.5);
+    cursor: default;
+}
+
+.wonder-btn-ghost {
+    background: transparent;
+    color: var(--theia-foreground);
+    border-color: var(--theia-button-border, var(--theia-widget-border, rgba(128, 128, 128, 0.35)));
+}
+
+.wonder-btn-ghost:hover:not(:disabled) {
+    background: var(--theia-toolbar-hoverBackground, rgba(128, 128, 128, 0.18));
+}
+
+.wonder-btn[aria-pressed='true'] {
+    border-color: var(--theia-focusBorder);
+    background: var(--theia-toolbar-hoverBackground, rgba(128, 128, 128, 0.18));
+    color: var(--theia-foreground);
+}
+
+.wonder-search {
+    background: var(--theia-input-background, var(--theia-editor-background));
+    color: var(--theia-input-foreground, var(--theia-foreground));
+    border: 1px solid var(--theia-input-border, var(--theia-widget-border, rgba(128, 128, 128, 0.35)));
+    border-radius: 2px;
+    padding: 3px 6px;
+    font-family: var(--theia-ui-font-family);
+    font-size: 12px;
+    line-height: 16px;
+    min-width: 140px;
+    flex: 0 1 220px;
+    outline: none;
+}
+
+.wonder-search::placeholder {
+    color: var(--theia-input-placeholderForeground, var(--theia-descriptionForeground));
+}
+
+.wonder-search:focus,
+.wonder-select:focus {
+    border-color: var(--theia-focusBorder);
+}
+
+.wonder-select {
+    background: var(--theia-dropdown-background, var(--theia-input-background, var(--theia-editor-background)));
+    color: var(--theia-dropdown-foreground, var(--theia-foreground));
+    border: 1px solid var(--theia-dropdown-border, var(--theia-input-border, var(--theia-widget-border, rgba(128, 128, 128, 0.35))));
+    border-radius: 2px;
+    padding: 2px 4px;
+    height: 24px;
+    font-family: var(--theia-ui-font-family);
+    font-size: 12px;
+    outline: none;
+}
+
+.wonder-check {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    font-size: 12px;
+    color: var(--theia-foreground);
+    white-space: nowrap;
+    user-select: none;
+    cursor: pointer;
+}
+
+.wonder-card {
+    border: 1px solid var(--theia-widget-border, rgba(128, 128, 128, 0.3));
+    border-radius: 3px;
+    padding: 8px;
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    align-items: flex-start;
+}
+
+.wonder-error-card {
+    border-color: var(--theia-errorForeground, #f48771);
+}
+
+/* -------------------------------------------------------------------------- */
+/* Graph widget                                                                */
+/* -------------------------------------------------------------------------- */
+
+.wonder-graph-widget {
+    display: flex;
+    flex-direction: column;
+    min-height: 0;
+    height: 100%;
+}
+
+.wonder-graph-root {
+    display: flex;
+    flex-direction: column;
+    flex: 1;
+    min-height: 0;
+    width: 100%;
+    height: 100%;
+    background: var(--theia-editor-background);
+    color: var(--theia-editor-foreground);
+    font-family: var(--theia-ui-font-family);
+    font-size: var(--theia-ui-font-size1, 13px);
+}
+
+.wonder-bar {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 6px;
+    padding: 6px 10px;
+    border-bottom: 1px solid var(--theia-editorGroup-border, var(--theia-widget-border, rgba(128, 128, 128, 0.25)));
+    background: var(--theia-editorGroupHeader-tabsBackground, var(--theia-editor-background));
+    flex: 0 0 auto;
+}
+
+.wonder-crumb {
+    flex: 1 1 60px;
+    min-width: 40px;
+    font-size: 12px;
+    color: var(--theia-descriptionForeground);
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.wonder-atlas {
+    display: flex;
+    flex: 1 1 auto;
+    min-height: 0;
+    min-width: 0;
+}
+
+.wonder-stage {
+    position: relative;
+    flex: 1 1 auto;
+    min-width: 0;
+    min-height: 0;
+    overflow: hidden;
+    background: var(--theia-editor-background);
+    outline: none;
+}
+
+.wonder-canvas {
+    display: block;
+    width: 100%;
+    height: 100%;
+    outline: none;
+    cursor: grab;
+    touch-action: none;
+}
+
+.wonder-canvas.wonder-drag {
+    cursor: grabbing;
+}
+
+.wonder-canvas:focus-visible {
+    box-shadow: inset 0 0 0 1px var(--theia-focusBorder);
+}
+
+.wonder-legend {
+    position: absolute;
+    left: 10px;
+    bottom: 8px;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
+    padding: 2px 8px;
+    font-size: 11px;
+    color: var(--theia-descriptionForeground);
+    background: var(--theia-editorWidget-background, var(--theia-editor-background));
+    border: 1px solid var(--theia-widget-border, rgba(128, 128, 128, 0.25));
+    border-radius: 3px;
+    opacity: 0.92;
+    pointer-events: none;
+}
+
+.wonder-stage-message {
+    position: absolute;
+    inset: 0;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    padding: 24px;
+    text-align: center;
+    background: var(--theia-editor-background);
+    z-index: 8;
+}
+
+.wonder-stage-message h3 {
+    margin: 0;
+    font-size: 15px;
+}
+
+.wonder-stage-message p {
+    margin: 0;
+    max-width: 440px;
+    line-height: 1.45;
+}
+
+.wonder-spinner {
+    width: 22px;
+    height: 22px;
+    border: 2px solid var(--theia-descriptionForeground);
+    border-top-color: transparent;
+    border-radius: 50%;
+    animation: wonder-spin 0.8s linear infinite;
+}
+
+@keyframes wonder-spin {
+    to {
+        transform: rotate(360deg);
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .wonder-spinner {
+        animation-duration: 2.4s;
+    }
+}
+
+.wonder-hits {
+    position: absolute;
+    z-index: 20;
+    min-width: 260px;
+    max-width: 480px;
+    max-height: 280px;
+    overflow: auto;
+    padding: 4px 0;
+    background: var(--theia-dropdown-listBackground, var(--theia-menu-background, var(--theia-editorWidget-background)));
+    color: var(--theia-dropdown-foreground, var(--theia-menu-foreground, var(--theia-foreground)));
+    border: 1px solid var(--theia-dropdown-border, var(--theia-menu-border, var(--theia-widget-border, rgba(128, 128, 128, 0.35))));
+    border-radius: 3px;
+    box-shadow: var(--theia-widget-shadow, 0 2px 8px rgba(0, 0, 0, 0.3));
+}
+
+.wonder-hits button {
+    display: block;
+    width: 100%;
+    text-align: left;
+    background: transparent;
+    color: inherit;
+    border: none;
+    padding: 4px 10px;
+    font-family: var(--theia-monospace-font-family, monospace);
+    font-size: 12px;
+    cursor: pointer;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.wonder-hits button:hover,
+.wonder-hits button:focus-visible {
+    background: var(--theia-list-hoverBackground, rgba(128, 128, 128, 0.2));
+    outline: none;
+}
+
+.wonder-tree-overlay {
+    position: absolute;
+    inset: 0;
+    z-index: 5;
+    overflow: auto;
+    padding: 10px 14px;
+    background: var(--theia-editor-background);
+    font-size: 12px;
+}
+
+.wonder-tree-overlay ul {
+    list-style: none;
+    margin: 0;
+    padding-left: 14px;
+}
+
+.wonder-tree-overlay > ul {
+    padding-left: 0;
+}
+
+.wonder-tree-node {
+    display: inline-block;
+    width: 100%;
+    text-align: left;
+    background: transparent;
+    color: var(--theia-editor-foreground);
+    border: none;
+    border-radius: 2px;
+    padding: 2px 4px;
+    font: inherit;
+    cursor: pointer;
+}
+
+.wonder-tree-node:hover {
+    background: var(--theia-list-hoverBackground, rgba(128, 128, 128, 0.15));
+}
+
+.wonder-tree-node[aria-current='true'] {
+    background: var(--theia-list-activeSelectionBackground, rgba(79, 70, 229, 0.35));
+    color: var(--theia-list-activeSelectionForeground, var(--theia-editor-foreground));
+}
+
+/* ---- Inspector side panel ---- */
+
+.wonder-side {
+    flex: 0 0 auto;
+    width: 280px;
+    min-width: 220px;
+    max-width: 340px;
+    overflow: auto;
+    padding: 10px 12px;
+    border-left: 1px solid var(--theia-editorGroup-border, var(--theia-widget-border, rgba(128, 128, 128, 0.25)));
+    background: var(--theia-editorWidget-background, var(--theia-sideBar-background, var(--theia-editor-background)));
+    color: var(--theia-editorWidget-foreground, var(--theia-foreground));
+    font-size: 12px;
+    line-height: 1.45;
+}
+
+.wonder-side-status {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 2px;
+    margin-bottom: 8px;
+    font-size: 11px;
+}
+
+.wonder-side-title {
+    margin: 2px 0;
+    font-size: 14px;
+    font-weight: 600;
+    word-break: break-word;
+}
+
+.wonder-side-subtitle {
+    margin: 12px 0 4px;
+    font-size: 11px;
+    font-weight: 600;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+    color: var(--theia-descriptionForeground);
+}
+
+.wonder-side-actions {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 6px;
+    margin: 8px 0;
+}
+
+.wonder-decision {
+    margin: 8px 0 0;
+    font-size: 11px;
+}
+
+.wonder-kv {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 12px;
+    margin-top: 4px;
+}
+
+.wonder-kv th {
+    width: 72px;
+    padding: 2px 8px 2px 0;
+    text-align: left;
+    vertical-align: top;
+    font-weight: 400;
+    color: var(--theia-descriptionForeground);
+}
+
+.wonder-kv td {
+    padding: 2px 0;
+    vertical-align: top;
+    word-break: break-word;
+}
+
+.wonder-preview {
+    margin-top: 6px;
+    max-height: 260px;
+    overflow: auto;
+    background: var(--theia-textCodeBlock-background, var(--theia-editor-background));
+    border: 1px solid var(--theia-widget-border, rgba(128, 128, 128, 0.25));
+    border-radius: 3px;
+}
+
+.wonder-preview pre {
+    margin: 0;
+    padding: 8px;
+    font-family: var(--theia-monospace-font-family, monospace);
+    font-size: 11px;
+    line-height: 1.4;
+    white-space: pre;
+    tab-size: 2;
+}
+
+/* ---- Code intelligence panel ---- */
+
+.wonder-code-group {
+    margin: 10px 0 2px;
+    font-size: 10px;
+    font-weight: 600;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+    color: var(--theia-descriptionForeground);
+}
+
+.wonder-code-list {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+    font-size: 12px;
+}
+
+.wonder-code-list li {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: 2px 6px;
+    padding: 1px 0;
+}
+
+.wonder-code-link {
+    padding: 0;
+    border: none;
+    background: none;
+    color: var(--theia-textLink-foreground, var(--theia-focusBorder));
+    font: inherit;
+    text-align: left;
+    cursor: pointer;
+    word-break: break-all;
+}
+
+.wonder-code-link:hover {
+    text-decoration: underline;
+}
+
+.wonder-code-sym {
+    font-family: var(--theia-monospace-font-family, monospace);
+    font-size: 11px;
+}
+
+.wonder-code-meta {
+    color: var(--theia-descriptionForeground);
+    font-size: 10px;
+    white-space: nowrap;
+}
+
+.wonder-code-sym-btn {
+    font-family: var(--theia-monospace-font-family, monospace);
+    font-size: 11px;
+    background: none;
+    border: none;
+    padding: 0;
+    cursor: pointer;
+    text-align: left;
+}
+
+.wonder-code-usages {
+    list-style: none;
+    margin: 2px 0 6px 14px;
+    padding: 0;
+}
+
+.wonder-code-usages li {
+    display: flex;
+    gap: 6px;
+    align-items: baseline;
+    padding: 1px 0;
+}
+
+.wonder-hint {
+    font-size: 11px;
+}
+
+/* ---- Empty state ---- */
+
+.wonder-empty {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 4px;
+    max-width: 540px;
+    margin: 0 auto;
+    padding: 32px;
+    text-align: center;
+}
+
+.wonder-empty h2 {
+    margin: 12px 0 4px;
+    font-size: 18px;
+    font-weight: 600;
+}
+
+.wonder-empty p {
+    margin: 4px 0;
+    line-height: 1.5;
+}
+
+.wonder-empty-logo {
+    position: relative;
+    width: 56px;
+    height: 56px;
+    border-radius: 14px;
+    background: linear-gradient(135deg, #6366f1, #22d3ee);
+    box-shadow: 0 6px 18px rgba(79, 70, 229, 0.35);
+}
+
+.wonder-empty-logo::after {
+    content: '';
+    position: absolute;
+    inset: 14px;
+    border-radius: 50%;
+    border: 3px solid rgba(255, 255, 255, 0.92);
+}
+
+/* -------------------------------------------------------------------------- */
+/* Sidebar overview widget                                                     */
+/* -------------------------------------------------------------------------- */
+
+.wonder-sidebar-widget {
+    height: 100%;
+}
+
+.wonder-sidebar-root {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    height: 100%;
+    overflow: auto;
+    padding: 10px 12px;
+    box-sizing: border-box;
+    background: var(--theia-sideBar-background, transparent);
+    color: var(--theia-sideBar-foreground, var(--theia-foreground));
+    font-family: var(--theia-ui-font-family);
+    font-size: 12px;
+    line-height: 1.45;
+}
+
+.wonder-sidebar-empty {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 8px;
+    padding: 8px 0;
+}
+
+.wonder-side-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+}
+
+.wonder-side-project {
+    font-weight: 600;
+    font-size: 12px;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.wonder-chip {
+    flex: 0 0 auto;
+    padding: 1px 6px;
+    border: 1px solid var(--theia-widget-border, rgba(128, 128, 128, 0.35));
+    border-radius: 10px;
+    font-size: 11px;
+    white-space: nowrap;
+}
+
+.wonder-chip-ok {
+    color: var(--theia-gitDecoration-addedResourceForeground, #3fb950);
+    border-color: currentColor;
+}
+
+.wonder-chip-warn {
+    color: var(--theia-inputValidation-warningForeground, #d29922);
+    border-color: currentColor;
+}
+
+.wonder-chip-bad {
+    color: var(--theia-errorForeground, #f48771);
+    border-color: currentColor;
+}
+
+.wonder-side-note {
+    margin: 0;
+    font-size: 11px;
+}
+
+.wonder-stats {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 6px;
+}
+
+.wonder-stat {
+    display: flex;
+    flex-direction: column;
+    gap: 1px;
+    padding: 6px 8px;
+    border: 1px solid var(--theia-widget-border, rgba(128, 128, 128, 0.25));
+    border-radius: 3px;
+}
+
+.wonder-stat-value {
+    font-size: 16px;
+    font-weight: 600;
+    line-height: 1.2;
+}
+
+.wonder-actions-primary {
+    margin-top: 4px;
+}
+
+.wonder-section {
+    margin-top: 4px;
+    padding-top: 6px;
+    border-top: 1px solid var(--theia-widget-border, rgba(128, 128, 128, 0.2));
+}
+
+.wonder-list {
+    list-style: none;
+    margin: 4px 0 0;
+    padding: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+}
+
+.wonder-list li {
+    font-size: 11px;
+    line-height: 1.4;
+    word-break: break-word;
+}
+
+.wonder-code {
+    font-family: var(--theia-monospace-font-family, monospace);
+    font-size: 11px;
+    padding: 0 3px;
+    border-radius: 2px;
+    background: var(--theia-textCodeBlock-background, rgba(128, 128, 128, 0.14));
+}
+
+.wonder-tag {
+    display: inline-block;
+    padding: 0 3px;
+    border: 1px solid var(--theia-widget-border, rgba(128, 128, 128, 0.3));
+    border-radius: 2px;
+    font-size: 10px;
+    text-transform: uppercase;
+    color: var(--theia-descriptionForeground);
+}
+
+/* Semantic intelligence (1.0.0) */
+.wonder-sem-status {
+    margin: 2px 0 6px;
+}
+
+.wonder-sem-backend {
+    margin-right: 8px;
+    font-family: var(--theia-monospace-font-family, monospace);
+}
+
+.wonder-sem-backend[data-sem-backend-state='ready'] {
+    color: var(--theia-debugConsole-infoForeground, #89d185);
+}
+
+.wonder-sem-backend[data-sem-backend-state='error'] {
+    color: var(--theia-errorForeground, #f14c4c);
+}
+
+.wonder-sem-panel {
+    margin: 4px 0 8px;
+}
+
+.wonder-sem-result {
+    margin: 4px 0 8px;
+    padding: 4px 6px;
+    border-left: 2px solid var(--theia-descriptionForeground);
+}
+
+.wonder-sem-detail {
+    font-family: var(--theia-monospace-font-family, monospace);
+    font-size: 11px;
+    white-space: pre-wrap;
+    word-break: break-word;
+    margin: 4px 0;
+    opacity: 0.9;
+}

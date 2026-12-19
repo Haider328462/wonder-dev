@@ -1,0 +1,53 @@
+appId: dev.wonder.ide
+productName: Wonder Dev
+copyright: Copyright © 2026 Haider Afzaal Ghous and contributors; built on Eclipse Theia (EPL-2.0 / MIT)
+electronDist: ../../node_modules/electron/dist
+electronVersion: 45.4.1
+asar: true
+asarUnpack:
+  - "**/lib/backend/native/**"
+  - "**/lib/backend/shell-integrations/**"
+  - "**/lib/prebuilds/**"
+nodeGypRebuild: false
+npmRebuild: false
+
+directories:
+  buildResources: resources
+
+# node_modules and package.json are copied automatically
+# Exclude node_modules manually because electron is copied by electron-builder and we are using a bundled backend
+files:
+  - src-gen
+  - lib
+  - LICENSE
+  - NOTICE.md
+  - resources/icon.png
+  - resources/icons/WindowIcon/512-512.png
+  - resources/wonder-splash.svg
+  - scripts
+  - "!**node_modules/**"
+extraResources:
+  - from: ../../plugins
+    to: app/plugins
+  - from: ../../../wonder-dev/target/release/wonder-daemon
+    to: bin/wonder-daemon
+  - from: ../../../wonder-dev/LICENSE
+    to: licenses/Wonder-Engine-LICENSE.txt
+  - from: ../../../wonder-dev/NOTICE.md
+    to: licenses/Wonder-Engine-NOTICE.md
+
+linux:
+  icon: resources/icons/LinuxLauncherIcons
+  category: Development
+  mimeTypes:
+    - inode/directory
+  vendor: Haider Afzaal Ghous
+  executableName: wonder-dev
+  target:
+    - AppImage
+  artifactName: Wonder-Dev-${version}-${arch}.${ext}
+
+appImage:
+  artifactName: Wonder-Dev-${version}-${arch}.${ext}
+
+afterPack: ./scripts/after-pack.js

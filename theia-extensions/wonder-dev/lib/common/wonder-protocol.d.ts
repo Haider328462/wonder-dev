@@ -1,0 +1,619 @@
+/********************************************************************************
+ * Copyright (c) 2026 Haider Afzaal Ghous and contributors.
+ *
+ * This program and the accompanying materials are made available under the
+ * terms of the MIT License, which is available in the project root.
+ *
+ * SPDX-License-Identifier: MIT
+ ********************************************************************************/
+/**
+ * Wire contract between the Wonder Dev IDE integration (Theia backend/frontend) and the
+ * headless Rust engine daemon (`wonder-daemon`).
+ *
+ * The DTO shapes mirror the serde definitions in `wonder-service` / `wonder-daemon`
+ * (camelCase JSON, node IDs as decimal strings, freshness as snake_case).
+ */
+export declare const WONDER_RPC_PATH = "/services/wonder-engine";
+export declare const WONDER_PROTOCOL_VERSION = 1;
+export declare const WONDER_PRODUCT_NAME = "Wonder Dev";
+export declare const WONDER_APP_VERSION = "0.2.0";
+/** Stable application error codes used by the daemon (see `wonder-rpc`). */
+export declare const WonderErrorCodes: {
+    readonly PARSE_ERROR: -32700;
+    readonly INVALID_REQUEST: -32600;
+    readonly METHOD_NOT_FOUND: -32601;
+    readonly INVALID_PARAMS: -32602;
+    readonly INTERNAL_ERROR: -32603;
+    readonly NOT_INITIALIZED: -32001;
+    readonly WORKSPACE_INVALID: -32002;
+    readonly PATH_INVALID: -32003;
+    readonly NODE_NOT_FOUND: -32004;
+    readonly EXCLUDED_FROM_MAP: -32005;
+    readonly FILE_NOT_FOUND: -32006;
+    readonly NOT_A_REGULAR_FILE: -32007;
+    readonly TOO_LARGE: -32008;
+    readonly ENGINE_UNAVAILABLE: -32009;
+    readonly PROTOCOL_VERSION_MISMATCH: -32010;
+    readonly ENGINE_PANIC: -32011;
+    readonly UNSUPPORTED_OPERATION: -32012;
+    readonly REQUEST_TIMEOUT: -32099;
+};
+export declare function errorCodeName(code: number): string;
+/** Transport-neutral error used across the backend seam and in the frontend. */
+export declare class WonderError extends Error {
+    readonly code: number;
+    readonly errorName: string;
+    readonly data?: unknown;
+    /** True when the failure indicates the daemon transport is no longer usable. */
+    readonly transport: boolean;
+    constructor(code: number, name: string, message: string, data?: unknown, transport?: boolean);
+    toString(): string;
+}
+export interface WonderErrorPayload {
+    code: number;
+    name: string;
+    message: string;
+    data?: unknown;
+}
+export type WonderResult<T> = {
+    ok: true;
+    value: T;
+} | {
+    ok: false;
+    error: WonderErrorPayload;
+};
+export declare function toErrorPayload(error: unknown): WonderErrorPayload;
+export declare function fromErrorPayload(payload: WonderErrorPayload): WonderError;
+export type NodeKind = 'workspace' | 'directory' | 'file' | 'symlink' | 'virtual';
+export type Freshness = 'indexing' | 'up_to_date' | 'updating' | 'reconciliation_required' | 'watcher_degraded' | 'error';
+export interface NodeDto {
+    id: string;
+    kind: NodeKind;
+    relPath: string;
+    name: string;
+    parent: string | null;
+    ext: string | null;
+    size: number;
+    modified: number | null;
+    lastSeenGen: number;
+    metadataVersion: number;
+    seed: number;
+}
+export interface EdgeDto {
+    from: string;
+    to: string;
+    kind: string;
+}
+export interface GraphViewDto {
+    ipcVersion: number;
+    generation: number;
+    focus: string;
+    nodes: NodeDto[];
+    edges: EdgeDto[];
+    childCounts: Record<string, number>;
+    truncated: boolean;
+}
+export interface ChildDto {
+    id: string;
+    name: string;
+    rel: string;
+    kind: NodeKind;
+    children: number;
+    size: number;
+}
+export interface TreeDto {
+    path: string;
+    children: ChildDto[];
+}
+export interface SearchHitDto {
+    id: string;
+    name: string;
+    rel: string;
+    kind: NodeKind;
+}
+export interface SearchDto {
+    hits: SearchHitDto[];
+}
+export interface DecisionDto {
+    included: boolean;
+    layer: string;
+    detail: string;
+}
+export interface NodeResultDto {
+    node: NodeDto;
+    childCount: number;
+    decision: DecisionDto;
+}
+export interface ExplainDto {
+    path: string;
+    decision: DecisionDto;
+}
+export interface PreviewDto {
+    path: string;
+    size: number;
+    truncated: boolean;
+    binary?: boolean;
+    text?: string;
+}
+export interface ChangeSetDto {
+    generation: number;
+    atMs: number;
+    added: string[];
+    removed: string[];
+    renamed: [string, string][];
+}
+export interface ChangesDto {
+    changes: ChangeSetDto[];
+}
+export interface DiagnosticDto {
+    atMs: number;
+    level: string;
+    message: string;
+}
+export interface DiagnosticsDto {
+    diagnostics: DiagnosticDto[];
+    watcherError: string | null;
+    engineError: string | null;
+    freshness: Freshness;
+}
+export interface ExclusionsDto {
+    builtinRev: number;
+    hard: string[];
+    soft: string[];
+    mapignore: boolean;
+    gitignore: boolean;
+    respectGitignore: boolean;
+    excludedSeen: number;
+}
+export interface ExportFileDto {
+    name: string;
+    bytes: number;
+    nodes: number;
+}
+export interface ExportPreviewDto {
+    files: ExportFileDto[];
+    writesIntoProject: boolean;
+    note: string;
+}
+export interface ExportNodeDto {
+    path: string;
+    kind: NodeKind;
+    size: number;
+    modified: number | null;
+}
+export interface ExportSnapshotDto {
+    format: string;
+    schema: number;
+    exportedAtMs: number;
+    rootName: string;
+    generation: number;
+    nodes: ExportNodeDto[];
+}
+export interface RescanDto {
+    accepted: boolean;
+}
+export type ImportKind = 'import' | 'export-from' | 'require' | 'dynamic-import' | 'use' | 'mod';
+export interface ImportBindingDto {
+    /** Name visible from this file (alias for imports, exported name for export-from). */
+    local: string;
+    /** `named` | `default` | `namespace` */
+    kind: string;
+    /** Name in the source module (`undefined` for default/namespace). */
+    imported?: string;
+}
+export interface ImportSpecDto {
+    /** Raw module specifier as written (`./foo`, `crate::bar`, `react`). */
+    spec: string;
+    kind: ImportKind | string;
+    /** Local names bound by this import (best effort, may be empty). */
+    names: string[];
+    /** Precise local↔source bindings for symbol resolution. */
+    bindings?: ImportBindingDto[];
+    /** 1-based line of the statement. */
+    line: number;
+    /** Resolved workspace-relative path, or absent for external/unresolved. */
+    resolved?: string;
+}
+export interface ExportItemDto {
+    name: string;
+    /** `named` | `default` | `star` | `declaration` */
+    kind: string;
+    /** For `export { a as b }`: local name `a` behind exported `b`. */
+    local?: string;
+    line: number;
+}
+export interface SymbolItemDto {
+    name: string;
+    kind: string;
+    line: number;
+    endLine?: number;
+    exported: boolean;
+}
+export interface RefItemDto {
+    name: string;
+    line: number;
+    /** `call` | `member` | `member-call` | `plain` | `type` | `path` */
+    kind: string;
+    /** Object identifier for member refs (`u` in `u.api()`). */
+    via?: string;
+}
+export interface CodeInfoDto {
+    imports: ImportSpecDto[];
+    exports: ExportItemDto[];
+    symbols: SymbolItemDto[];
+    /** Workspace-relative paths of files that import this file. */
+    dependents: string[];
+}
+export interface CodeEdgeDto {
+    from: string;
+    to: string;
+}
+export interface CodeEdgesDto {
+    edges: CodeEdgeDto[];
+    truncated: boolean;
+}
+export interface CodeStatsDto {
+    analysedFiles: number;
+    unresolvedLocalImports: number;
+    totalEdges: number;
+}
+export type ImpactDirection = 'dependents' | 'dependencies';
+export interface FileImpactItemDto {
+    /** Workspace-relative path of the affected file. */
+    file: string;
+    /** BFS depth: 1 = directly connected to the root file. */
+    depth: number;
+    /** File containing the import statement that forms this hop's edge. */
+    edgeFile: string;
+    /** Raw specifier of that import (`./foo`, `crate::bar`). */
+    viaSpec: string;
+    /** Import kind (`import` | `export-from` | `use` | `mod` | ...). */
+    viaKind: string;
+    /** 1-based line of the import statement inside `edgeFile`. */
+    viaLine: number;
+    /** Human-readable chain from the root to this file, one entry per hop. */
+    path: string[];
+}
+export interface FileImpactDto {
+    root: string;
+    /** `dependents` = files that (transitively) import `root`; `dependencies` = files `root` imports. */
+    direction: ImpactDirection;
+    items: FileImpactItemDto[];
+    /** Total reachable files before the result cap. */
+    total: number;
+    /** True when the result list hit the per-query cap. */
+    truncated: boolean;
+    /** Deepest BFS level actually explored. */
+    maxDepthReached: number;
+}
+export interface SymbolImpactItemDto {
+    file: string;
+    /** Usage site: the referenced name as written. Dependency hop: the resolved target symbol name. */
+    name: string;
+    /** Usage site line, or the definition line for dependency hops. */
+    line: number;
+    /** Reference kind (`call` | `member` | ...) or `depends-on`. */
+    kind: string;
+    via: UsageVia;
+    /** True for name-level guesses (namespace/star/glob), never for binding-resolved matches. */
+    estimated: boolean;
+    /** BFS depth: 1 = directly connected to the queried symbol. */
+    depth: number;
+    /** For usage hops: the top-level symbol enclosing the reference — the symbol actually affected. */
+    affectedSymbol: string | null;
+    affectedKind: string | null;
+    affectedLine: number;
+    /** Human-readable chain of `file::symbol` hops from the query root. */
+    path: string[];
+}
+export interface SymbolImpactDto {
+    root: string;
+    name: string;
+    /** `dependents` = usages of the symbol; `dependencies` = symbols the definition references. */
+    direction: ImpactDirection;
+    items: SymbolImpactItemDto[];
+    total: number;
+    truncated: boolean;
+    /** Symbols expanded during traversal (bounded by MAX_IMPACT_EXPANSIONS). */
+    expansions: number;
+}
+export type GitChangeType = 'added' | 'modified' | 'deleted' | 'renamed' | 'copied' | 'type-change' | 'unmerged' | 'unknown';
+export interface GitChangeDto {
+    path: string;
+    oldPath: string | null;
+    changeType: GitChangeType;
+    staged: boolean;
+    unstaged: boolean;
+    untracked: boolean;
+    conflicted: boolean;
+    ignored: boolean;
+}
+export interface GitStatusDto {
+    repoRoot: string;
+    workspaceRel: string;
+    branch: string | null;
+    detachedHead: boolean;
+    headCommit: string | null;
+    dirty: boolean;
+    changes: GitChangeDto[];
+    stagedCount: number;
+    untrackedCount: number;
+    conflictedCount: number;
+}
+export interface GitCommitDto {
+    id: string;
+    shortId: string;
+    subject: string;
+    message: string;
+    authorName: string;
+    authorEmail: string;
+    committerName: string;
+    committerEmail: string;
+    timestamp: number;
+    parents: string[];
+    fileCount: number;
+}
+export interface HistoryEntryDto {
+    commit: GitCommitDto;
+    files: GitChangeDto[];
+}
+export interface GitCompareDto {
+    base: string;
+    target: string;
+    changes: GitChangeDto[];
+    truncated: boolean;
+}
+export interface GitReferencedSymbolDto {
+    symbol: string;
+    referencingFiles: string[];
+}
+export interface GitChangedSymbolDto {
+    file: string;
+    changeType: string;
+    staged: boolean;
+    unstaged: boolean;
+    untracked: boolean;
+    defined: string[];
+    referencedBy: GitReferencedSymbolDto[];
+    exportsChanged: boolean;
+    importsChanged: boolean;
+    note: string | null;
+}
+export interface GitChangedSymbolsDto {
+    repoRoot: string;
+    branch: string | null;
+    headCommit: string | null;
+    changedSymbols: GitChangedSymbolDto[];
+    total: number;
+    truncated: boolean;
+}
+export interface GitAffectedFileDto {
+    file: string;
+    depth: number;
+    changeType: string;
+    via: string;
+    viaSpec: string;
+    viaLine: number;
+    path: string[];
+    estimated: boolean;
+}
+export interface GitAffectedSymbolDto {
+    file: string;
+    line: number;
+    symbol: string;
+    changeFile: string;
+    via: string;
+    estimated: boolean;
+    affectedSymbol: string;
+}
+export interface GitChangeImpactDto {
+    repoRoot: string;
+    branch: string | null;
+    headCommit: string | null;
+    direction: string;
+    affectedFiles: GitAffectedFileDto[];
+    affectedSymbols: GitAffectedSymbolDto[];
+    totalFiles: number;
+    totalSymbols: number;
+    truncatedFiles: boolean;
+}
+export interface GitAvailabilityDto {
+    available: boolean;
+    reason: string | null;
+    version: string | null;
+}
+export type UsageVia = 'sameFile' | 'import' | 'reexport' | 'namespace' | 'star' | 'glob';
+export interface SymbolUsageDto {
+    file: string;
+    line: number;
+    name: string;
+    /** `call` | `member` | `member-call` | `plain` | `type` | `path` */
+    kind: string;
+    via: UsageVia;
+    /** True for name-level guesses (namespace/star), not binding-resolved. */
+    estimated: boolean;
+}
+export interface CodeUsagesDto {
+    path: string;
+    name: string;
+    usages: SymbolUsageDto[];
+    total: number;
+    truncated: boolean;
+}
+export type SemanticQueryKind = 'definition' | 'references' | 'hover' | 'calls';
+export type SemanticResolutionStatus = 'resolved' | 'ambiguous' | 'unresolved' | 'unavailable';
+export type SemanticConfidence = 'confirmed' | 'estimated';
+export interface SemanticLocationDto {
+    /** Workspace-relative path. */
+    path: string;
+    /** 1-based line. */
+    line: number;
+    /** 0-based UTF-16 column when known. */
+    character?: number | null;
+    name?: string | null;
+    /** `lsp-typescript` | `lsp-rust-analyzer` | `tree-sitter` | `none`. */
+    backend: string;
+}
+export interface SemanticAnswerDto {
+    backend: string;
+    status: SemanticResolutionStatus;
+    confidence: SemanticConfidence;
+    targets: SemanticLocationDto[];
+    /** Hover text / type signature / server detail. */
+    detail?: string | null;
+    truncated: boolean;
+}
+export interface SemanticBackendStateDto {
+    /** `typescript` | `rust`. */
+    language: string;
+    command?: string | null;
+    /** `idle` | `starting` | `ready` | `error` | `restarting`. */
+    state: string;
+    detail?: string | null;
+}
+export interface SemanticStatusDto {
+    backends: SemanticBackendStateDto[];
+    anyReady: boolean;
+    fallback: string;
+}
+export interface ResolutionDiagnosticsDto {
+    /** Active resolution features: tsconfig-paths | package-exports | cargo-workspace. */
+    features: string[];
+    /** Specifiers resolved via tsconfig `paths`. */
+    tsconfigPaths: number;
+    /** Specifiers resolved via `package.json` `exports`. */
+    packageExports: number;
+    /** Specifiers resolved via `Cargo.toml` workspace members. */
+    cargoWorkspace: number;
+    /** Local specifiers unresolved after project-aware resolution. */
+    unresolvedLocal: number;
+}
+export interface StatusDto {
+    ipcVersion: number;
+    rootName: string;
+    /**
+     * Canonical workspace root (realpath) as known to the backend. Populated on RPC responses
+     * that return a StatusDto; absent inside engine-originated payloads. Lets the frontend match
+     * notifications to sessions even when the workspace path contains symlinks.
+     */
+    root?: string;
+    freshness: Freshness;
+    generation: number;
+    nodes: number;
+    edges: number;
+    excludedSeen: number;
+    watchedDirs: number;
+    watcherError: string | null;
+    engineError?: string | null;
+    lastReconcileMs: number;
+    restoredFromCache: boolean;
+    busy: boolean;
+}
+export interface InitOptions {
+    respectGitignore?: boolean;
+}
+export interface InitResult {
+    protocolVersion: number;
+    engineVersion: string;
+    platform: string;
+    capabilities: string[];
+    initialStatus: StatusDto;
+}
+export type DaemonState = 'starting' | 'ready' | 'restarting' | 'failed' | 'fatal' | 'stopped';
+export interface GraphChangedNotification {
+    root: string;
+    generation: number;
+    atMs: number;
+    reset: boolean;
+    addedCount: number;
+    removedCount: number;
+    renamedCount: number;
+    paths?: {
+        added: string[];
+        removed: string[];
+        renamed: [string, string][];
+    };
+}
+export interface StatusChangedNotification {
+    root: string;
+    status: StatusDto;
+}
+export interface DiagnosticsAddedNotification {
+    root: string;
+    items: DiagnosticDto[];
+}
+export interface EngineLogEntry {
+    atMs: number;
+    level: string;
+    message: string;
+}
+export interface EngineLogNotification extends EngineLogEntry {
+    root: string;
+}
+export interface EngineStateNotification {
+    root: string;
+    state: DaemonState;
+    message?: string;
+    restarts: number;
+}
+/**
+ * Methods the backend invokes on the frontend target (through the RPC proxy). Names start
+ * with `on` so Theia's `RpcProxyFactory` treats them as notifications.
+ */
+export interface WonderFrontendClient {
+    onGraphChanged(event: GraphChangedNotification): void;
+    onStatusChanged(event: StatusChangedNotification): void;
+    onDiagnosticsAdded(event: DiagnosticsAddedNotification): void;
+    onEngineLog(event: EngineLogNotification): void;
+    onEngineState(event: EngineStateNotification): void;
+}
+/**
+ * Theia RPC service exposed by the backend. Every method takes the workspace root as its
+ * first argument and returns a `WonderResult` so engine errors cross the RPC boundary with
+ * their stable code and name intact.
+ */
+export interface WonderRpcServer {
+    attach(root: string, options: InitOptions): Promise<WonderResult<StatusDto>>;
+    detach(root: string): Promise<void>;
+    getStatus(root: string): Promise<WonderResult<StatusDto>>;
+    graphView(root: string, focus: string, depth: number, hidden: boolean): Promise<WonderResult<GraphViewDto>>;
+    treeList(root: string, path: string): Promise<WonderResult<TreeDto>>;
+    search(root: string, query: string): Promise<WonderResult<SearchDto>>;
+    nodeGet(root: string, path: string): Promise<WonderResult<NodeResultDto>>;
+    ignoreExplain(root: string, path: string): Promise<WonderResult<ExplainDto>>;
+    filePreview(root: string, path: string): Promise<WonderResult<PreviewDto>>;
+    changesList(root: string, limit: number): Promise<WonderResult<ChangesDto>>;
+    diagnosticsList(root: string, limit: number): Promise<WonderResult<DiagnosticsDto>>;
+    exclusionsGet(root: string): Promise<WonderResult<ExclusionsDto>>;
+    exportPreview(root: string): Promise<WonderResult<ExportPreviewDto>>;
+    exportSnapshot(root: string): Promise<WonderResult<ExportSnapshotDto>>;
+    rescan(root: string): Promise<WonderResult<RescanDto>>;
+    codeInfo(root: string, path: string): Promise<WonderResult<CodeInfoDto>>;
+    codeUsages(root: string, path: string, name: string): Promise<WonderResult<CodeUsagesDto>>;
+    codeEdges(root: string): Promise<WonderResult<CodeEdgesDto>>;
+    codeStats(root: string): Promise<WonderResult<CodeStatsDto>>;
+    codeFileImpact(root: string, path: string, direction: string, depth: number, limit: number): Promise<WonderResult<FileImpactDto>>;
+    codeSymbolImpact(root: string, path: string, name: string, direction: string, depth: number, limit: number): Promise<WonderResult<SymbolImpactDto>>;
+    restartEngine(root: string): Promise<WonderResult<StatusDto>>;
+    getEngineLogs(root: string): Promise<WonderResult<EngineLogEntry[]>>;
+    gitAvailability(root: string): Promise<WonderResult<GitAvailabilityDto>>;
+    gitStatus(root: string, includeUntracked: boolean, limit: number): Promise<WonderResult<GitStatusDto>>;
+    gitHistory(root: string, limit: number, maxFilesPerCommit: number, pathFilter: string | null): Promise<WonderResult<HistoryEntryDto[]>>;
+    gitCompare(root: string, base: string, target: string, limit: number): Promise<WonderResult<GitCompareDto>>;
+    gitChangedSymbols(root: string, includeUntracked: boolean, limit: number): Promise<WonderResult<GitChangedSymbolsDto>>;
+    gitChangeImpact(root: string, direction: string, depth: number, limit: number, includeUntracked: boolean): Promise<WonderResult<GitChangeImpactDto>>;
+    semanticStatus(root: string): Promise<WonderResult<SemanticStatusDto>>;
+    semanticQuery(root: string, kind: SemanticQueryKind, path: string, line: number, name?: string): Promise<WonderResult<SemanticAnswerDto>>;
+    resolutionDiagnostics(root: string): Promise<WonderResult<ResolutionDiagnosticsDto>>;
+}
+export type LayoutMode = 'tree' | 'radial';
+export interface FreshnessDisplay {
+    glyph: string;
+    text: string;
+    tone: 'ok' | 'warn' | 'bad';
+    codicon: string;
+}
+export declare const FRESHNESS_DISPLAY: Record<Freshness, FreshnessDisplay>;
+export declare function freshnessDisplay(freshness: Freshness | undefined): FreshnessDisplay;
+export declare const DAEMON_STATE_LABEL: Record<DaemonState, string>;
+//# sourceMappingURL=wonder-protocol.d.ts.map

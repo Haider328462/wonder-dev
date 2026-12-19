@@ -1,0 +1,72 @@
+/********************************************************************************
+ * Copyright (c) 2026 Haider Afzaal Ghous and contributors.
+ *
+ * This program and the accompanying materials are made available under the
+ * terms of the MIT License, which is available in the project root.
+ *
+ * SPDX-License-Identifier: MIT
+ ********************************************************************************/
+import { Emitter, Event } from '@theia/core/lib/common';
+import { ServiceConnectionProvider } from '@theia/core/lib/browser/messaging';
+import { ChangesDto, CodeEdgesDto, CodeInfoDto, CodeStatsDto, CodeUsagesDto, DiagnosticsAddedNotification, DiagnosticsDto, EngineLogEntry, EngineLogNotification, EngineStateNotification, ExplainDto, ExportPreviewDto, ExportSnapshotDto, ExclusionsDto, FileImpactDto, GitAvailabilityDto, GitChangeImpactDto, GitChangedSymbolsDto, GitCompareDto, GitStatusDto, GraphChangedNotification, GraphViewDto, HistoryEntryDto, InitOptions, NodeResultDto, PreviewDto, ResolutionDiagnosticsDto, RescanDto, SearchDto, SemanticAnswerDto, SemanticQueryKind, SemanticStatusDto, StatusChangedNotification, StatusDto, SymbolImpactDto, TreeDto, WonderResult, WonderRpcServer } from '../common/wonder-protocol.js';
+/**
+ * Frontend access point to the Wonder engine. Talks to the Theia backend exclusively through
+ * the workbench RPC channel (no HTTP, no ports) and re-emits engine push notifications.
+ */
+export declare class WonderClientService {
+    protected readonly connectionProvider: ServiceConnectionProvider;
+    protected proxy: (WonderRpcServer & {
+        onDidCloseConnection?: Event<void>;
+    }) | undefined;
+    protected readonly onStatusChangedEmitter: Emitter<StatusChangedNotification>;
+    readonly onStatusChanged: Event<StatusChangedNotification>;
+    protected readonly onGraphChangedEmitter: Emitter<GraphChangedNotification>;
+    readonly onGraphChanged: Event<GraphChangedNotification>;
+    protected readonly onDiagnosticsAddedEmitter: Emitter<DiagnosticsAddedNotification>;
+    readonly onDiagnosticsAdded: Event<DiagnosticsAddedNotification>;
+    protected readonly onEngineLogEmitter: Emitter<EngineLogNotification>;
+    readonly onEngineLog: Event<EngineLogNotification>;
+    protected readonly onEngineStateEmitter: Emitter<EngineStateNotification>;
+    readonly onEngineState: Event<EngineStateNotification>;
+    protected readonly onConnectionLostEmitter: Emitter<void>;
+    readonly onConnectionLost: Event<void>;
+    constructor(connectionProvider: ServiceConnectionProvider);
+    protected getProxy(): WonderRpcServer & {
+        onDidCloseConnection?: Event<void>;
+    };
+    protected withTimeout<T>(promise: Promise<T>, ms: number, label: string): Promise<T>;
+    protected invoke<T>(label: string, call: (proxy: WonderRpcServer) => Promise<WonderResult<T>>, timeoutMs?: number): Promise<T>;
+    attach(root: string, options?: InitOptions): Promise<StatusDto>;
+    detach(root: string): Promise<void>;
+    getStatus(root: string): Promise<StatusDto>;
+    graphView(root: string, focus: string, depth: number, hidden: boolean): Promise<GraphViewDto>;
+    treeList(root: string, path: string): Promise<TreeDto>;
+    search(root: string, query: string): Promise<SearchDto>;
+    nodeGet(root: string, path: string): Promise<NodeResultDto>;
+    ignoreExplain(root: string, path: string): Promise<ExplainDto>;
+    filePreview(root: string, path: string): Promise<PreviewDto>;
+    changesList(root: string, limit?: number): Promise<ChangesDto>;
+    diagnosticsList(root: string, limit?: number): Promise<DiagnosticsDto>;
+    exclusionsGet(root: string): Promise<ExclusionsDto>;
+    exportPreview(root: string): Promise<ExportPreviewDto>;
+    exportSnapshot(root: string): Promise<ExportSnapshotDto>;
+    rescan(root: string): Promise<RescanDto>;
+    codeInfo(root: string, path: string): Promise<CodeInfoDto>;
+    codeUsages(root: string, path: string, name: string): Promise<CodeUsagesDto>;
+    codeEdges(root: string): Promise<CodeEdgesDto>;
+    codeStats(root: string): Promise<CodeStatsDto>;
+    codeFileImpact(root: string, path: string, direction: string, depth: number, limit: number): Promise<FileImpactDto>;
+    codeSymbolImpact(root: string, path: string, name: string, direction: string, depth: number, limit: number): Promise<SymbolImpactDto>;
+    gitAvailability(root: string): Promise<GitAvailabilityDto>;
+    gitStatus(root: string, includeUntracked: boolean, limit: number): Promise<GitStatusDto>;
+    gitHistory(root: string, limit: number, maxFilesPerCommit: number, pathFilter: string | null): Promise<HistoryEntryDto[]>;
+    gitCompare(root: string, base: string, target: string, limit: number): Promise<GitCompareDto>;
+    gitChangedSymbols(root: string, includeUntracked: boolean, limit: number): Promise<GitChangedSymbolsDto>;
+    gitChangeImpact(root: string, direction: string, depth: number, limit: number, includeUntracked: boolean): Promise<GitChangeImpactDto>;
+    semanticStatus(root: string): Promise<SemanticStatusDto>;
+    semanticQuery(root: string, kind: SemanticQueryKind, path: string, line: number, name?: string): Promise<SemanticAnswerDto>;
+    resolutionDiagnostics(root: string): Promise<ResolutionDiagnosticsDto>;
+    restartEngine(root: string): Promise<StatusDto>;
+    getEngineLogs(root: string): Promise<EngineLogEntry[]>;
+}
+//# sourceMappingURL=wonder-client-service.d.ts.map

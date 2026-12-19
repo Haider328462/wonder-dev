@@ -1,0 +1,52 @@
+# Dependencies
+node_modules/
+.yarn/install-state.gz
+.browser_modules/
+
+# Environment
+.env
+
+# Binary
+/*.ll
+/*.wasm
+
+# Build artifacts
+target/
+**/release/
+**/debug/
+
+# IDE specific
+*.suo
+*.user
+*.cmdline
+
+# Electron
+electron/chromedriver/**
+electron/hack/**
+.forge.conf.js
+
+# Wonder Dev specific cache
+.wonder-dev/
+
+# Logs
+*.log
+logs/
+
+# Electron packing
+dist/
+electron/dist/
+
+# GitHub workflows
+.github/workflows/*
+!.github/workflows/*.yml
+
+# Tmp
+/tmp/
+/.opencode/
+
+# Eclipse template leftovers
+applications/electron-next/
+theia-extensions/launcher/
+theia-extensions/product/
+theia-extensions/updater/
+TheiaIDE logo/

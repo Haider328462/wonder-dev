@@ -1,0 +1,78 @@
+{
+  "private": true,
+  "version": "0.2.0",
+  "description": "Wonder Dev desktop IDE (built on Eclipse Theia)",
+  "license": "MIT",
+  "author": "Haider Afzaal Ghous",
+  "homepage": "https://github.com/eclipse-theia/theia-ide#readme",
+  "bugs": {
+    "url": "https://github.com/eclipse-theia/theia/issues"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/eclipse-theia/theia-ide.git"
+  },
+  "engines": {
+    "yarn": ">=1.7.0 <2",
+    "node": ">=24"
+  },
+  "devDependencies": {
+    "@eclipse-dash/nodejs-wrapper": "^0.0.1",
+    "@theia/cli": "1.78.0",
+    "@types/node": "^24.0.0",
+    "@types/yargs": "^17",
+    "lerna": "^10.1.3",
+    "node-gyp": "^11.5.0",
+    "rimraf": "^2.7.1",
+    "ts-node": "^10.9.2",
+    "typescript": "~5.9.3",
+    "yargs": "^18.2.0"
+  },
+  "scripts": {
+    "clean": "lerna run clean && rimraf node_modules",
+    "build": "yarn build:extensions && yarn build:applications",
+    "build:dev": "yarn build:extensions && yarn build:applications:dev",
+    "build:applications": "lerna run --scope=\"wonder-dev*app\" build:prod --concurrency 1",
+    "build:applications:dev": "lerna run --scope=\"wonder-dev*app\" build --concurrency 1",
+    "build:extensions": "lerna run --scope=\"wonder-dev*ext\" build",
+    "download:plugins": "theia download:plugins --rate-limit=15 --parallel=false && yarn permissions:writeable",
+    "package:applications": "lerna run --scope=\"wonder-dev*app\" package --concurrency 1",
+    "package:applications:preview": "lerna run --scope=\"wonder-dev*app\" package:preview --concurrency 1",
+    "permissions:writeable": "ts-node scripts/make-files-writeable.ts plugins",
+    "watch": "lerna run --parallel watch",
+    "test": "lerna run test",
+    "electron": "yarn --cwd applications/electron",
+    "lint": "lerna run lint",
+    "lint:fix": "lerna run lint:fix",
+    "postinstall": "theia-patch"
+  },
+  "theiaPluginsDir": "plugins",
+  "theiaPlugins": {
+    "vscode-builtin-extensions": "https://github.com/eclipse-theia/vscode-builtin-extensions/releases/download/1.108.2/vscode-builtin-extensions-1.108.2.tar.gz"
+  },
+  "theiaPluginsExcludeIds": [
+    "ms-vscode.js-debug-companion",
+    "vscode.extension-editing",
+    "vscode.microsoft-authentication"
+  ],
+  "workspaces": [
+    "applications/*",
+    "theia-extensions/*"
+  ],
+  "resolutions": {
+    "@types/puppeteer": "^5.4.7",
+    "**/yauzl": "^3.3.1",
+    "**/@tootallnate/once": "^2.0.1",
+    "**/adm-zip": "^0.6.1",
+    "**/axios": "^1.20.0",
+    "**/basic-ftp": "^6.2.4",
+    "**/cross-spawn": "^7.0.6",
+    "**/dompurify": "^3.4.17",
+    "**/follow-redirects": "^1.16.2",
+    "**/serialize-javascript": "^7.1.3",
+    "**/smol-toml": "^1.9.1",
+    "**/tmp": "^0.2.7",
+    "**/tar": "^7.5.22",
+    "**/uuid": "^14.0.3"
+  }
+}

@@ -1,0 +1,28 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="480" height="300" viewBox="0 0 480 300">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#12142e"/>
+      <stop offset="1" stop-color="#34296c"/>
+    </linearGradient>
+  </defs>
+  <rect x="1" y="1" width="478" height="298" rx="22" fill="url(#bg)" stroke="#4a5a8a" stroke-width="2"/>
+  <g stroke="#60d6ff" stroke-opacity="0.55" stroke-width="3">
+    <line x1="150" y1="132" x2="210" y2="104"/>
+    <line x1="210" y1="104" x2="286" y2="118"/>
+    <line x1="150" y1="132" x2="176" y2="180"/>
+    <line x1="210" y1="104" x2="248" y2="162"/>
+    <line x1="176" y1="180" x2="248" y2="162"/>
+    <line x1="248" y1="162" x2="306" y2="186"/>
+    <line x1="286" y1="118" x2="306" y2="186"/>
+  </g>
+  <g fill="#eaf8ff">
+    <circle cx="150" cy="132" r="11"/>
+    <circle cx="210" cy="104" r="13"/>
+    <circle cx="286" cy="118" r="10"/>
+    <circle cx="176" cy="180" r="9"/>
+    <circle cx="248" cy="162" r="13"/>
+    <circle cx="306" cy="186" r="10"/>
+  </g>
+  <text x="240" y="244" text-anchor="middle" font-family="DejaVu Sans, Segoe UI, Arial, sans-serif" font-size="40" font-weight="700" fill="#ffffff" letter-spacing="2">Wonder Dev</text>
+  <text x="240" y="272" text-anchor="middle" font-family="DejaVu Sans, Segoe UI, Arial, sans-serif" font-size="14" fill="#a8c6e8" letter-spacing="1">A living map of your codebase</text>
+</svg>
