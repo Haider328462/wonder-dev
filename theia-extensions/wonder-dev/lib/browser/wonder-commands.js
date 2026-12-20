@@ -69,5 +69,10 @@ export var WonderCommands;
         category: 'Wonder',
         label: 'Search the Wonder Graph'
     };
+    WonderCommands.OPEN_ACCOUNTS = {
+        id: 'wonder.openAccounts',
+        category: 'Wonder',
+        label: 'Open Git/GitHub Accounts'
+    };
 })(WonderCommands || (WonderCommands = {}));
 //# sourceMappingURL=wonder-commands.js.map

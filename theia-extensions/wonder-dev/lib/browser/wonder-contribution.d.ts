@@ -99,6 +99,7 @@ export declare class WonderContribution implements FrontendApplicationContributi
     protected openGraphCommand(): Promise<void>;
     protected openGraphToSideCommand(): Promise<void>;
     protected graphActionCommand(action: (widget: WonderGraphWidget) => void, label: string): Promise<void>;
+    protected openAccountsCommand(): Promise<void>;
     protected rescanCommand(): Promise<void>;
     protected exportSnapshotCommand(): Promise<void>;
     protected explainExclusionCommand(): Promise<void>;

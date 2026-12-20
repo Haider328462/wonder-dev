@@ -783,3 +783,210 @@
     margin: 4px 0;
     opacity: 0.9;
 }
+
+/* -------------------------------------------------------------------------- */
+/* Accounts panel                                                              */
+/* -------------------------------------------------------------------------- */
+
+.wonder-accounts-panel {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    padding: 8px;
+    font-size: 12px;
+}
+
+.wonder-accounts-header {
+    display: flex;
+    align-items: baseline;
+    gap: 10px;
+    margin-bottom: 4px;
+}
+
+.wonder-accounts-header h3 {
+    margin: 0;
+    font-size: 14px;
+    color: var(--theia-foreground);
+}
+
+.wonder-accounts-current {
+    margin-left: auto;
+    font-size: 11px;
+    color: var(--theia-descriptionForeground);
+}
+
+.wonder-accounts-empty {
+    color: var(--theia-descriptionForeground);
+    font-style: italic;
+    padding: 12px;
+    text-align: center;
+}
+
+.wonder-accounts-error {
+    color: var(--theia-color-danger-foreground);
+    background: var(--theia-color-danger-background);
+    border: 1px solid var(--theia-color-danger-border);
+    padding: 6px 8px;
+    border-radius: 3px;
+    font-size: 11px;
+}
+
+.wonder-accounts-list {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+}
+
+.wonder-accounts-entry {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 6px 8px;
+    border: 1px solid var(--theia-widget-border);
+    border-radius: 4px;
+    background: var(--theia-widget-background);
+}
+
+.wonder-accounts-entry--active {
+    border-color: var(--theia-focusBorder);
+    background: var(--theia-list-activeSelectionBackground);
+}
+
+.wonder-accounts-entry-main {
+    flex: 1;
+    min-width: 0;
+}
+
+.wonder-accounts-entry-main strong {
+    display: block;
+    font-size: 12px;
+    color: var(--theia-foreground);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.wonder-accounts-entry-meta {
+    font-size: 11px;
+    color: var(--theia-descriptionForeground);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.wonder-accounts-entry-badge {
+    font-size: 10px;
+    padding: 1px 5px;
+    border-radius: 9px;
+    background: var(--theia-list-activeSelectionBackground);
+    color: var(--theia-list-activeSelectionForeground);
+    margin-left: 6px;
+}
+
+.wonder-accounts-entry-actions {
+    display: flex;
+    gap: 5px;
+    flex-shrink: 0;
+}
+
+.wonder-accounts-divider {
+    height: 1px;
+    background: var(--theia-widget-border);
+    margin: 6px 0;
+}
+
+.wonder-accounts-form {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    padding: 6px 8px;
+    background: var(--theia-input-background);
+    border: 1px solid var(--theia-input-border);
+    border-radius: 4px;
+}
+
+.wonder-accounts-form h4 {
+    margin: 0 0 4px 0;
+    font-size: 12px;
+    color: var(--theia-foreground);
+}
+
+.wonder-accounts-field {
+    display: flex;
+    flex-direction: column;
+    gap: 3px;
+}
+
+.wonder-accounts-field label {
+    font-size: 11px;
+    color: var(--theia-foreground);
+}
+
+.wonder-accounts-field input {
+    font-size: 11px;
+    padding: 3px 5px;
+    border: 1px solid var(--theia-input-border);
+    border-radius: 3px;
+    background: var(--theia-input-background);
+    color: var(--theia-input-foreground);
+}
+
+.wonder-accounts-btn {
+    font-size: 11px;
+    padding: 4px 10px;
+    border: 1px solid var(--theia-button-border);
+    border-radius: 3px;
+    background: var(--theia-button-background);
+    color: var(--theia-button-foreground);
+    cursor: pointer;
+}
+
+.wonder-accounts-btn:hover {
+    background: var(--theia-button-hoverBackground);
+}
+
+.wonder-accounts-btn--switch {
+    background: var(--theia-button-primaryBackground);
+    color: var(--theia-button-primaryForeground);
+    border-color: var(--theia-button-primaryBorder);
+}
+
+.wonder-accounts-btn--add {
+    background: var(--theia-button-primaryBackground);
+    color: var(--theia-button-primaryForeground);
+    border-color: var(--theia-button-primaryBorder);
+}
+
+.wonder-accounts-btn--delete {
+    color: var(--theia-color-danger-foreground);
+}
+
+.wonder-accounts-btn--default {
+    opacity: 0.9;
+}
+
+.wonder-accounts-btn:disabled {
+    opacity: 0.5;
+    cursor: not-allowed;
+}
+
+.wonder-accounts-switch-options {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    padding: 6px 8px;
+}
+
+.wonder-accounts-switch-options h4 {
+    margin: 0 0 4px 0;
+    font-size: 12px;
+    color: var(--theia-foreground);
+}
+
+.wonder-accounts-loading {
+    color: var(--theia-descriptionForeground);
+    font-style: italic;
+    padding: 8px;
+    text-align: center;
+}
+

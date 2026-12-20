@@ -71,4 +71,9 @@ export namespace WonderCommands {
         category: 'Wonder',
         label: 'Search the Wonder Graph'
     };
+    export const OPEN_ACCOUNTS: Command = {
+        id: 'wonder.openAccounts',
+        category: 'Wonder',
+        label: 'Open Git/GitHub Accounts'
+    };
 }

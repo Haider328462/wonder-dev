@@ -28,6 +28,14 @@ import {
     HistoryEntryDto,
     GraphViewDto,
     InitOptions,
+    AccountCurrentResult,
+    AccountDto,
+    AccountCreateRequest,
+    AccountDeleteRequest,
+    AccountSetDefaultRequest,
+    AccountSwitchRequest,
+    AccountSwitchResult,
+    AccountListResult,
     NodeResultDto,
     PreviewDto,
     ResolutionDiagnosticsDto,
@@ -173,6 +181,30 @@ export class WonderRpcSession {
 
     gitChangeImpact(root: string, direction: string, depth: number, limit: number, includeUntracked: boolean): Promise<WonderResult<GitChangeImpactDto>> {
         return this.service.gitChangeImpact(root, this.client, direction, depth, limit, includeUntracked);
+    }
+
+    accountsList(root: string): Promise<WonderResult<AccountListResult>> {
+        return this.service.accountsList(root, this.client);
+    }
+
+    accountsCurrent(root: string): Promise<WonderResult<AccountCurrentResult>> {
+        return this.service.accountsCurrent(root, this.client);
+    }
+
+    accountsCreate(root: string, request: AccountCreateRequest): Promise<WonderResult<AccountDto>> {
+        return this.service.accountsCreate(root, this.client, request);
+    }
+
+    accountsDelete(root: string, request: AccountDeleteRequest): Promise<WonderResult<{ ok: boolean }>> {
+        return this.service.accountsDelete(root, this.client, request);
+    }
+
+    accountsSetDefault(root: string, request: AccountSetDefaultRequest): Promise<WonderResult<{ ok: boolean }>> {
+        return this.service.accountsSetDefault(root, this.client, request);
+    }
+
+    accountsSwitch(root: string, request: AccountSwitchRequest): Promise<WonderResult<AccountSwitchResult>> {
+        return this.service.accountsSwitch(root, this.client, request);
     }
 
     restartEngine(root: string): Promise<WonderResult<StatusDto>> {

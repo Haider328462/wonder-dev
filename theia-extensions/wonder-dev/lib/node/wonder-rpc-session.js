@@ -106,6 +106,24 @@ export class WonderRpcSession {
     gitChangeImpact(root, direction, depth, limit, includeUntracked) {
         return this.service.gitChangeImpact(root, this.client, direction, depth, limit, includeUntracked);
     }
+    accountsList(root) {
+        return this.service.accountsList(root, this.client);
+    }
+    accountsCurrent(root) {
+        return this.service.accountsCurrent(root, this.client);
+    }
+    accountsCreate(root, request) {
+        return this.service.accountsCreate(root, this.client, request);
+    }
+    accountsDelete(root, request) {
+        return this.service.accountsDelete(root, this.client, request);
+    }
+    accountsSetDefault(root, request) {
+        return this.service.accountsSetDefault(root, this.client, request);
+    }
+    accountsSwitch(root, request) {
+        return this.service.accountsSwitch(root, this.client, request);
+    }
     restartEngine(root) {
         return this.service.restartEngine(root, this.client);
     }

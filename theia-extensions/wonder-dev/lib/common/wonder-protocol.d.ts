@@ -422,6 +422,46 @@ export interface GitAvailabilityDto {
     reason: string | null;
     version: string | null;
 }
+export interface AccountDto {
+    id: string;
+    name: string;
+    gitName: string;
+    gitEmail: string;
+    githubUsername: string | null;
+    isDefault: boolean;
+    createdAt: number;
+}
+export interface AccountCreateRequest {
+    name: string;
+    gitName: string;
+    gitEmail: string;
+    githubUsername?: string | null;
+    githubToken?: string | null;
+    isDefault?: boolean;
+}
+export interface AccountSwitchRequest {
+    accountId: string;
+    applyGitLocal?: boolean;
+    applyGitGlobal?: boolean;
+    applyGithubRemote?: boolean;
+    workspaceRoot?: string | null;
+}
+export interface AccountSwitchResult {
+    accountId: string;
+    name: string;
+    gitWrittenLocal: boolean;
+    gitWrittenGlobal: boolean;
+    githubRemoteRewritten: boolean;
+    warnings: string[];
+}
+export type AccountListResult = AccountDto[];
+export interface AccountDeleteRequest {
+    accountId: string;
+}
+export interface AccountSetDefaultRequest {
+    accountId: string;
+}
+export type AccountCurrentResult = AccountDto | null;
 export type UsageVia = 'sameFile' | 'import' | 'reexport' | 'namespace' | 'star' | 'glob';
 export interface SymbolUsageDto {
     file: string;
@@ -602,6 +642,16 @@ export interface WonderRpcServer {
     gitCompare(root: string, base: string, target: string, limit: number): Promise<WonderResult<GitCompareDto>>;
     gitChangedSymbols(root: string, includeUntracked: boolean, limit: number): Promise<WonderResult<GitChangedSymbolsDto>>;
     gitChangeImpact(root: string, direction: string, depth: number, limit: number, includeUntracked: boolean): Promise<WonderResult<GitChangeImpactDto>>;
+    accountsList(root: string): Promise<WonderResult<AccountListResult>>;
+    accountsCurrent(root: string): Promise<WonderResult<AccountCurrentResult>>;
+    accountsCreate(root: string, request: AccountCreateRequest): Promise<WonderResult<AccountDto>>;
+    accountsDelete(root: string, request: AccountDeleteRequest): Promise<WonderResult<{
+        ok: boolean;
+    }>>;
+    accountsSetDefault(root: string, request: AccountSetDefaultRequest): Promise<WonderResult<{
+        ok: boolean;
+    }>>;
+    accountsSwitch(root: string, request: AccountSwitchRequest): Promise<WonderResult<AccountSwitchResult>>;
     semanticStatus(root: string): Promise<WonderResult<SemanticStatusDto>>;
     semanticQuery(root: string, kind: SemanticQueryKind, path: string, line: number, name?: string): Promise<WonderResult<SemanticAnswerDto>>;
     resolutionDiagnostics(root: string): Promise<WonderResult<ResolutionDiagnosticsDto>>;

@@ -50,6 +50,7 @@ import { WonderClientService } from './wonder-client-service.js';
 import { WonderCommands } from './wonder-commands.js';
 import { WonderGraphWidget } from './wonder-graph-widget.js';
 import { WonderSidebarWidget } from './wonder-sidebar-widget.js';
+import { WonderAccountsWidget } from './wonder-accounts-widget.js';
 import { describeError, readWorkspaceRoots, relativeToRoot } from './wonder-ui-utils.js';
 
 export const WONDER_VIEW_CONTAINER_ID = 'wonder-container';
@@ -258,6 +259,7 @@ export class WonderContribution implements FrontendApplicationContribution, Comm
         register(WonderCommands.TOGGLE_LAYOUT, () => this.graphActionCommand(widget => widget.toggleLayout(), 'toggle the graph layout'));
         register(WonderCommands.TOGGLE_TEXT_TREE, () => this.graphActionCommand(widget => widget.toggleTextTree(), 'toggle the text tree'));
         register(WonderCommands.FOCUS_SEARCH, () => this.graphActionCommand(widget => widget.focusSearch(), 'focus graph search'));
+        register(WonderCommands.OPEN_ACCOUNTS, () => this.openAccountsCommand());
     }
 
     // ------------------------------------------------------------------
@@ -273,7 +275,8 @@ export class WonderContribution implements FrontendApplicationContribution, Comm
             { commandId: WonderCommands.EXPLAIN_EXCLUSION.id, order: '5_wonder_explain' },
             { commandId: WonderCommands.SHOW_DIAGNOSTICS.id, order: '6_wonder_diagnostics' },
             { commandId: WonderCommands.RESTART_ENGINE.id, order: '7_wonder_restart' },
-            { commandId: WonderCommands.REVEAL_IN_GRAPH.id, order: '8_wonder_reveal' }
+            { commandId: WonderCommands.REVEAL_IN_GRAPH.id, order: '8_wonder_reveal' },
+            { commandId: WonderCommands.OPEN_ACCOUNTS.id, order: '9_wonder_accounts' }
         ];
         for (const entry of entries) {
             menus.registerMenuAction(view, entry);
@@ -628,6 +631,16 @@ export class WonderContribution implements FrontendApplicationContribution, Comm
             action(widget);
         } catch (error) {
             this.notifyError(`Could not ${label}`, error);
+        }
+    }
+
+    protected async openAccountsCommand(): Promise<void> {
+        try {
+            const widget = await this.widgetManager.getOrCreateWidget<WonderAccountsWidget>(WonderAccountsWidget.ID);
+            await this.shell.addWidget(widget, { area: 'left' });
+            await this.shell.activateWidget(WonderAccountsWidget.ID);
+        } catch (error) {
+            this.notifyError('Could not open Accounts panel', error);
         }
     }
 

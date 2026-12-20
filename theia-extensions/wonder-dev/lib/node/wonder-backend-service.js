@@ -654,6 +654,24 @@ let WonderBackendService = class WonderBackendService {
     async gitChangeImpact(root, client, direction, depth, limit, includeUntracked) {
         return this.call(root, client, 'git.change-impact', { direction, depth, limit, includeUntracked });
     }
+    async accountsList(root, client) {
+        return this.call(root, client, 'accounts.list', {});
+    }
+    async accountsCurrent(root, client) {
+        return this.call(root, client, 'accounts.current', {});
+    }
+    async accountsCreate(root, client, request) {
+        return this.call(root, client, 'accounts.create', request);
+    }
+    async accountsDelete(root, client, request) {
+        return this.call(root, client, 'accounts.delete', request);
+    }
+    async accountsSetDefault(root, client, request) {
+        return this.call(root, client, 'accounts.set-default', request);
+    }
+    async accountsSwitch(root, client, request) {
+        return this.call(root, client, 'accounts.switch', request);
+    }
     async semanticStatus(root, client) {
         return this.call(root, client, 'semantic.status', {});
     }

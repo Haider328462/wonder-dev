@@ -737,6 +737,30 @@ export class WonderBackendService implements BackendApplicationContribution {
         return this.call(root, client, 'git.change-impact', { direction, depth, limit, includeUntracked });
     }
 
+    async accountsList(root: string, client: WonderFrontendClient): Promise<WonderResult<import('../common/wonder-protocol.js').AccountListResult>> {
+        return this.call(root, client, 'accounts.list', {});
+    }
+
+    async accountsCurrent(root: string, client: WonderFrontendClient): Promise<WonderResult<import('../common/wonder-protocol.js').AccountCurrentResult>> {
+        return this.call(root, client, 'accounts.current', {});
+    }
+
+    async accountsCreate(root: string, client: WonderFrontendClient, request: import('../common/wonder-protocol.js').AccountCreateRequest): Promise<WonderResult<import('../common/wonder-protocol.js').AccountDto>> {
+        return this.call(root, client, 'accounts.create', request);
+    }
+
+    async accountsDelete(root: string, client: WonderFrontendClient, request: import('../common/wonder-protocol.js').AccountDeleteRequest): Promise<WonderResult<{ ok: boolean }>> {
+        return this.call(root, client, 'accounts.delete', request);
+    }
+
+    async accountsSetDefault(root: string, client: WonderFrontendClient, request: import('../common/wonder-protocol.js').AccountSetDefaultRequest): Promise<WonderResult<{ ok: boolean }>> {
+        return this.call(root, client, 'accounts.set-default', request);
+    }
+
+    async accountsSwitch(root: string, client: WonderFrontendClient, request: import('../common/wonder-protocol.js').AccountSwitchRequest): Promise<WonderResult<import('../common/wonder-protocol.js').AccountSwitchResult>> {
+        return this.call(root, client, 'accounts.switch', request);
+    }
+
     async semanticStatus(root: string, client: WonderFrontendClient): Promise<WonderResult<import('../common/wonder-protocol.js').SemanticStatusDto>> {
         return this.call(root, client, 'semantic.status', {});
     }
