@@ -15,6 +15,7 @@ import { WonderClientService } from './wonder-client-service.js';
 import { WONDER_VIEW_CONTAINER_ID, WonderContribution, WonderPreferenceContribution, WonderViewContribution } from './wonder-contribution.js';
 import { WonderGraphWidget } from './wonder-graph-widget.js';
 import { WonderSidebarWidget } from './wonder-sidebar-widget.js';
+import { WonderAccountsWidget } from './wonder-accounts-widget.js';
 export default new ContainerModule(bind => {
     bind(WonderClientService).toSelf().inSingletonScope();
     bind(WonderGraphWidget).toSelf();
@@ -26,6 +27,11 @@ export default new ContainerModule(bind => {
     bind(WidgetFactory).toDynamicValue(({ container }) => ({
         id: WonderSidebarWidget.ID,
         createWidget: () => container.get(WonderSidebarWidget)
+    })).inSingletonScope();
+    bind(WonderAccountsWidget).toSelf();
+    bind(WidgetFactory).toDynamicValue(({ container }) => ({
+        id: WonderAccountsWidget.ID,
+        createWidget: () => container.get(WonderAccountsWidget)
     })).inSingletonScope();
     bind(WidgetFactory).toDynamicValue(({ container }) => ({
         id: WONDER_VIEW_CONTAINER_ID,

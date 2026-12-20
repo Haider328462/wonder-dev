@@ -1,1 +1,1 @@
-{"version":3,"file":"wonder-frontend-module.d.ts","sourceRoot":"","sources":["../../src/browser/wonder-frontend-module.ts"],"names":[],"mappings":"AAAA;;;;;;;kFAOkF;AAElF,OAAO,oCAAoC,CAAC;AAE5C,OAAO,EAAE,eAAe,EAAE,MAAM,8BAA8B,CAAC;;AAsB/D,wBAkDG"}
+{"version":3,"file":"wonder-frontend-module.d.ts","sourceRoot":"","sources":["../../src/browser/wonder-frontend-module.ts"],"names":[],"mappings":"AAAA;;;;;;;kFAOkF;AAElF,OAAO,oCAAoC,CAAC;AAE5C,OAAO,EAAE,eAAe,EAAE,MAAM,8BAA8B,CAAC;;AAuB/D,wBAwDG"}

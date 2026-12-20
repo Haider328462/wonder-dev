@@ -173,6 +173,24 @@ let WonderClientService = class WonderClientService {
     gitChangeImpact(root, direction, depth, limit, includeUntracked) {
         return this.invoke('git change impact', proxy => proxy.gitChangeImpact(root, direction, depth, limit, includeUntracked), 30000);
     }
+    accountsList(root) {
+        return this.invoke('accounts list', proxy => proxy.accountsList(root), 15000);
+    }
+    accountsCurrent(root) {
+        return this.invoke('accounts current', proxy => proxy.accountsCurrent(root), 15000);
+    }
+    accountsCreate(root, request) {
+        return this.invoke('accounts create', proxy => proxy.accountsCreate(root, request), 15000);
+    }
+    accountsDelete(root, request) {
+        return this.invoke('accounts delete', proxy => proxy.accountsDelete(root, request), 15000);
+    }
+    accountsSetDefault(root, request) {
+        return this.invoke('accounts set-default', proxy => proxy.accountsSetDefault(root, request), 15000);
+    }
+    accountsSwitch(root, request) {
+        return this.invoke('accounts switch', proxy => proxy.accountsSwitch(root, request), 30000);
+    }
     semanticStatus(root) {
         return this.invoke('semantic status', proxy => proxy.semanticStatus(root), 20000);
     }

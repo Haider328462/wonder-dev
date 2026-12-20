@@ -113,6 +113,16 @@ export declare class WonderBackendService implements BackendApplicationContribut
     gitCompare(root: string, client: WonderFrontendClient, base: string, target: string, limit: number): Promise<WonderResult<import('../common/wonder-protocol.js').GitCompareDto>>;
     gitChangedSymbols(root: string, client: WonderFrontendClient, includeUntracked: boolean, limit: number): Promise<WonderResult<import('../common/wonder-protocol.js').GitChangedSymbolsDto>>;
     gitChangeImpact(root: string, client: WonderFrontendClient, direction: string, depth: number, limit: number, includeUntracked: boolean): Promise<WonderResult<import('../common/wonder-protocol.js').GitChangeImpactDto>>;
+    accountsList(root: string, client: WonderFrontendClient): Promise<WonderResult<import('../common/wonder-protocol.js').AccountListResult>>;
+    accountsCurrent(root: string, client: WonderFrontendClient): Promise<WonderResult<import('../common/wonder-protocol.js').AccountCurrentResult>>;
+    accountsCreate(root: string, client: WonderFrontendClient, request: import('../common/wonder-protocol.js').AccountCreateRequest): Promise<WonderResult<import('../common/wonder-protocol.js').AccountDto>>;
+    accountsDelete(root: string, client: WonderFrontendClient, request: import('../common/wonder-protocol.js').AccountDeleteRequest): Promise<WonderResult<{
+        ok: boolean;
+    }>>;
+    accountsSetDefault(root: string, client: WonderFrontendClient, request: import('../common/wonder-protocol.js').AccountSetDefaultRequest): Promise<WonderResult<{
+        ok: boolean;
+    }>>;
+    accountsSwitch(root: string, client: WonderFrontendClient, request: import('../common/wonder-protocol.js').AccountSwitchRequest): Promise<WonderResult<import('../common/wonder-protocol.js').AccountSwitchResult>>;
     semanticStatus(root: string, client: WonderFrontendClient): Promise<WonderResult<import('../common/wonder-protocol.js').SemanticStatusDto>>;
     semanticQuery(root: string, client: WonderFrontendClient, kind: string, path: string, line: number, name?: string): Promise<WonderResult<import('../common/wonder-protocol.js').SemanticAnswerDto>>;
     resolutionDiagnostics(root: string, client: WonderFrontendClient): Promise<WonderResult<import('../common/wonder-protocol.js').ResolutionDiagnosticsDto>>;

@@ -36,6 +36,14 @@ import {
     GraphViewDto,
     HistoryEntryDto,
     InitOptions,
+    AccountCurrentResult,
+    AccountDto,
+    AccountCreateRequest,
+    AccountDeleteRequest,
+    AccountSetDefaultRequest,
+    AccountSwitchRequest,
+    AccountSwitchResult,
+    AccountListResult,
     NodeResultDto,
     PreviewDto,
     ResolutionDiagnosticsDto,
@@ -255,6 +263,30 @@ export class WonderClientService {
 
     gitChangeImpact(root: string, direction: string, depth: number, limit: number, includeUntracked: boolean): Promise<GitChangeImpactDto> {
         return this.invoke('git change impact', proxy => proxy.gitChangeImpact(root, direction, depth, limit, includeUntracked), 30_000);
+    }
+
+    accountsList(root: string): Promise<AccountListResult> {
+        return this.invoke('accounts list', proxy => proxy.accountsList(root), 15_000);
+    }
+
+    accountsCurrent(root: string): Promise<AccountCurrentResult> {
+        return this.invoke('accounts current', proxy => proxy.accountsCurrent(root), 15_000);
+    }
+
+    accountsCreate(root: string, request: AccountCreateRequest): Promise<AccountDto> {
+        return this.invoke('accounts create', proxy => proxy.accountsCreate(root, request), 15_000);
+    }
+
+    accountsDelete(root: string, request: AccountDeleteRequest): Promise<{ ok: boolean }> {
+        return this.invoke('accounts delete', proxy => proxy.accountsDelete(root, request), 15_000);
+    }
+
+    accountsSetDefault(root: string, request: AccountSetDefaultRequest): Promise<{ ok: boolean }> {
+        return this.invoke('accounts set-default', proxy => proxy.accountsSetDefault(root, request), 15_000);
+    }
+
+    accountsSwitch(root: string, request: AccountSwitchRequest): Promise<AccountSwitchResult> {
+        return this.invoke('accounts switch', proxy => proxy.accountsSwitch(root, request), 30_000);
     }
 
     semanticStatus(root: string): Promise<SemanticStatusDto> {

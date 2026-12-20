@@ -21,5 +21,6 @@ export declare namespace WonderCommands {
     const TOGGLE_LAYOUT: Command;
     const TOGGLE_TEXT_TREE: Command;
     const FOCUS_SEARCH: Command;
+    const OPEN_ACCOUNTS: Command;
 }
 //# sourceMappingURL=wonder-commands.d.ts.map

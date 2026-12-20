@@ -6,7 +6,7 @@
  *
  * SPDX-License-Identifier: MIT
  ********************************************************************************/
-import { ChangesDto, CodeEdgesDto, CodeInfoDto, CodeStatsDto, CodeUsagesDto, DiagnosticsDto, EngineLogEntry, ExplainDto, ExportPreviewDto, ExportSnapshotDto, ExclusionsDto, FileImpactDto, GitAvailabilityDto, GitChangeImpactDto, GitChangedSymbolsDto, GitCompareDto, GitStatusDto, HistoryEntryDto, GraphViewDto, InitOptions, NodeResultDto, PreviewDto, ResolutionDiagnosticsDto, RescanDto, SearchDto, SemanticAnswerDto, SemanticQueryKind, SemanticStatusDto, StatusDto, SymbolImpactDto, TreeDto, WonderFrontendClient, WonderResult } from '../common/wonder-protocol.js';
+import { ChangesDto, CodeEdgesDto, CodeInfoDto, CodeStatsDto, CodeUsagesDto, DiagnosticsDto, EngineLogEntry, ExplainDto, ExportPreviewDto, ExportSnapshotDto, ExclusionsDto, FileImpactDto, GitAvailabilityDto, GitChangeImpactDto, GitChangedSymbolsDto, GitCompareDto, GitStatusDto, HistoryEntryDto, GraphViewDto, InitOptions, AccountCurrentResult, AccountDto, AccountCreateRequest, AccountDeleteRequest, AccountSetDefaultRequest, AccountSwitchRequest, AccountSwitchResult, AccountListResult, NodeResultDto, PreviewDto, ResolutionDiagnosticsDto, RescanDto, SearchDto, SemanticAnswerDto, SemanticQueryKind, SemanticStatusDto, StatusDto, SymbolImpactDto, TreeDto, WonderFrontendClient, WonderResult } from '../common/wonder-protocol.js';
 import { WonderBackendService } from './wonder-backend-service.js';
 /**
  * One RPC connection's view of the backend service. The object is installed as the target
@@ -47,6 +47,16 @@ export declare class WonderRpcSession {
     gitCompare(root: string, base: string, target: string, limit: number): Promise<WonderResult<GitCompareDto>>;
     gitChangedSymbols(root: string, includeUntracked: boolean, limit: number): Promise<WonderResult<GitChangedSymbolsDto>>;
     gitChangeImpact(root: string, direction: string, depth: number, limit: number, includeUntracked: boolean): Promise<WonderResult<GitChangeImpactDto>>;
+    accountsList(root: string): Promise<WonderResult<AccountListResult>>;
+    accountsCurrent(root: string): Promise<WonderResult<AccountCurrentResult>>;
+    accountsCreate(root: string, request: AccountCreateRequest): Promise<WonderResult<AccountDto>>;
+    accountsDelete(root: string, request: AccountDeleteRequest): Promise<WonderResult<{
+        ok: boolean;
+    }>>;
+    accountsSetDefault(root: string, request: AccountSetDefaultRequest): Promise<WonderResult<{
+        ok: boolean;
+    }>>;
+    accountsSwitch(root: string, request: AccountSwitchRequest): Promise<WonderResult<AccountSwitchResult>>;
     restartEngine(root: string): Promise<WonderResult<StatusDto>>;
     getEngineLogs(root: string): Promise<WonderResult<EngineLogEntry[]>>;
     dispose(): void;

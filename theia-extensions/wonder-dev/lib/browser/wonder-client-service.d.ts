@@ -8,7 +8,7 @@
  ********************************************************************************/
 import { Emitter, Event } from '@theia/core/lib/common';
 import { ServiceConnectionProvider } from '@theia/core/lib/browser/messaging';
-import { ChangesDto, CodeEdgesDto, CodeInfoDto, CodeStatsDto, CodeUsagesDto, DiagnosticsAddedNotification, DiagnosticsDto, EngineLogEntry, EngineLogNotification, EngineStateNotification, ExplainDto, ExportPreviewDto, ExportSnapshotDto, ExclusionsDto, FileImpactDto, GitAvailabilityDto, GitChangeImpactDto, GitChangedSymbolsDto, GitCompareDto, GitStatusDto, GraphChangedNotification, GraphViewDto, HistoryEntryDto, InitOptions, NodeResultDto, PreviewDto, ResolutionDiagnosticsDto, RescanDto, SearchDto, SemanticAnswerDto, SemanticQueryKind, SemanticStatusDto, StatusChangedNotification, StatusDto, SymbolImpactDto, TreeDto, WonderResult, WonderRpcServer } from '../common/wonder-protocol.js';
+import { ChangesDto, CodeEdgesDto, CodeInfoDto, CodeStatsDto, CodeUsagesDto, DiagnosticsAddedNotification, DiagnosticsDto, EngineLogEntry, EngineLogNotification, EngineStateNotification, ExplainDto, ExportPreviewDto, ExportSnapshotDto, ExclusionsDto, FileImpactDto, GitAvailabilityDto, GitChangeImpactDto, GitChangedSymbolsDto, GitCompareDto, GitStatusDto, GraphChangedNotification, GraphViewDto, HistoryEntryDto, InitOptions, AccountCurrentResult, AccountDto, AccountCreateRequest, AccountDeleteRequest, AccountSetDefaultRequest, AccountSwitchRequest, AccountSwitchResult, AccountListResult, NodeResultDto, PreviewDto, ResolutionDiagnosticsDto, RescanDto, SearchDto, SemanticAnswerDto, SemanticQueryKind, SemanticStatusDto, StatusChangedNotification, StatusDto, SymbolImpactDto, TreeDto, WonderResult, WonderRpcServer } from '../common/wonder-protocol.js';
 /**
  * Frontend access point to the Wonder engine. Talks to the Theia backend exclusively through
  * the workbench RPC channel (no HTTP, no ports) and re-emits engine push notifications.
@@ -63,6 +63,16 @@ export declare class WonderClientService {
     gitCompare(root: string, base: string, target: string, limit: number): Promise<GitCompareDto>;
     gitChangedSymbols(root: string, includeUntracked: boolean, limit: number): Promise<GitChangedSymbolsDto>;
     gitChangeImpact(root: string, direction: string, depth: number, limit: number, includeUntracked: boolean): Promise<GitChangeImpactDto>;
+    accountsList(root: string): Promise<AccountListResult>;
+    accountsCurrent(root: string): Promise<AccountCurrentResult>;
+    accountsCreate(root: string, request: AccountCreateRequest): Promise<AccountDto>;
+    accountsDelete(root: string, request: AccountDeleteRequest): Promise<{
+        ok: boolean;
+    }>;
+    accountsSetDefault(root: string, request: AccountSetDefaultRequest): Promise<{
+        ok: boolean;
+    }>;
+    accountsSwitch(root: string, request: AccountSwitchRequest): Promise<AccountSwitchResult>;
     semanticStatus(root: string): Promise<SemanticStatusDto>;
     semanticQuery(root: string, kind: SemanticQueryKind, path: string, line: number, name?: string): Promise<SemanticAnswerDto>;
     resolutionDiagnostics(root: string): Promise<ResolutionDiagnosticsDto>;
