@@ -1,0 +1,10 @@
+[package]
+name = "wonder-rpc"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+authors.workspace = true
+description = "Versioned JSON-RPC 2.0 protocol, DTO-independent framing and validation for Wonder Dev"
+
+[dependencies]
+serde_json = { workspace = true }

@@ -1,0 +1,13 @@
+[package]
+name = "wonder-git"
+version = "0.2.0"
+edition = "2021"
+description = "Git-aware change intelligence for Wonder Dev"
+license = "MIT"
+authors = ["Haider Afzaal Ghous"]
+
+[dependencies]
+serde = { version = "1", features = ["derive"] }
+
+[dev-dependencies]
+tempfile = "3"

@@ -1,0 +1,13 @@
+[package]
+name = "wonder-ignore"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+authors.workspace = true
+
+[dependencies]
+ignore.workspace = true
+serde.workspace = true
+
+[dev-dependencies]
+tempfile.workspace = true

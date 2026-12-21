@@ -1,0 +1,50 @@
+[workspace]
+resolver = "2"
+members = [
+  "crates/wonder-core",
+  "crates/wonder-ignore",
+  "crates/wonder-graph",
+  "crates/wonder-scan",
+  "crates/wonder-watch",
+  "crates/wonder-engine",
+  "crates/wonder-service",
+  "crates/wonder-rpc",
+  "crates/wonder-daemon",
+  "crates/wonder-server",
+  "crates/wonder-code",
+  "crates/wonder-git",
+  "crates/wonder-accounts",
+  "crates/wonder-lsp",
+  "crates/wonder-bench",
+]
+
+[workspace.package]
+version = "0.2.0"
+edition = "2021"
+license = "MIT"
+authors = ["Haider Afzaal Ghous"]
+
+[workspace.dependencies]
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+ignore = "0.4"
+notify = "8"
+tiny_http = "0.12"
+tempfile = "3"
+wonder-core = { path = "crates/wonder-core" }
+wonder-ignore = { path = "crates/wonder-ignore" }
+wonder-graph = { path = "crates/wonder-graph" }
+wonder-scan = { path = "crates/wonder-scan" }
+wonder-watch = { path = "crates/wonder-watch" }
+wonder-engine = { path = "crates/wonder-engine" }
+wonder-service = { path = "crates/wonder-service" }
+wonder-rpc = { path = "crates/wonder-rpc" }
+wonder-code = { path = "crates/wonder-code" }
+wonder-lsp = { path = "crates/wonder-lsp" }
+wonder-git = { path = "crates/wonder-git" }
+wonder-accounts = { path = "crates/wonder-accounts" }
+
+[profile.release]
+lto = "thin"
+codegen-units = 4
+strip = true

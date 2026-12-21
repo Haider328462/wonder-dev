@@ -1,0 +1,22 @@
+[package]
+name = "wonder-service"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+authors.workspace = true
+description = "Headless project-intelligence queries, path safety, previews and exports for Wonder Dev"
+
+[dependencies]
+serde = { workspace = true }
+serde_json = { workspace = true }
+wonder-core = { workspace = true }
+wonder-code = { workspace = true }
+wonder-engine = { workspace = true }
+wonder-git = { workspace = true }
+wonder-accounts = { workspace = true }
+wonder-lsp = { workspace = true }
+wonder-graph = { workspace = true }
+wonder-ignore = { workspace = true }
+
+[dev-dependencies]
+tempfile = { workspace = true }

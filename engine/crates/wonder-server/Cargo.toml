@@ -1,0 +1,22 @@
+[package]
+name = "wonder-server"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+authors.workspace = true
+
+[[bin]]
+name = "wonder"
+path = "src/main.rs"
+
+[dependencies]
+wonder-core.workspace = true
+wonder-ignore.workspace = true
+wonder-graph.workspace = true
+wonder-engine.workspace = true
+tiny_http.workspace = true
+serde.workspace = true
+serde_json.workspace = true
+
+[dev-dependencies]
+tempfile.workspace = true

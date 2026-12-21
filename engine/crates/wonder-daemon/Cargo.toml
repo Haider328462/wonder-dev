@@ -1,0 +1,24 @@
+[package]
+name = "wonder-daemon"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+authors.workspace = true
+description = "Wonder Dev project-intelligence daemon: versioned JSON-RPC 2.0 over stdio"
+
+[[bin]]
+name = "wonder-daemon"
+path = "src/main.rs"
+
+[dependencies]
+serde = { workspace = true }
+serde_json = { workspace = true }
+wonder-core = { workspace = true }
+wonder-engine = { workspace = true }
+wonder-ignore = { workspace = true }
+wonder-service = { workspace = true }
+wonder-rpc = { workspace = true }
+wonder-accounts = { workspace = true }
+
+[dev-dependencies]
+tempfile = { workspace = true }

@@ -2,10 +2,10 @@
 
 Wonder Dev is a standalone desktop IDE: Eclipse Theia 1.78.0 + Electron, with a custom
 extension (`theia-extensions/wonder-dev`) that adds **Wonder Graph** and a sidebar overview,
-backed by the Rust project-intelligence engine in `../wonder-dev` (`wonder-daemon`).
+backed by the Rust project-intelligence engine in `engine/` (`wonder-daemon`).
 
 This document covers the IDE-side architecture, building, packaging and testing.
-The engine itself is documented in `wonder-dev/README.md`.
+The engine itself is documented in `engine/README.md`.
 
 ## Architecture
 
@@ -82,7 +82,7 @@ Prereqs: Node.js 24 (the snap `yarn` runs lifecycle scripts under an old Node �
 tools directly or use `corepack`), Rust stable, yarn 1.x dependencies installed.
 
 ```sh
-# 1. Rust engine (from wonder-dev/)
+# 1. Rust engine (from engine/)
 cargo build --release            # produces target/release/wonder-daemon
 
 # 2. Extension TypeScript
@@ -128,7 +128,7 @@ root), and passes the e2e smoke test.
 On top of the filesystem graph, the engine now analyses source files with
 tree-sitter and maintains a separate code-intelligence index per workspace root.
 
-- **Crate**: `wonder-dev/crates/wonder-code` — pure analysis + resolution.
+- **Crate**: `engine/crates/wonder-code` — pure analysis + resolution.
   Languages: TypeScript, TSX, JavaScript, JSX, Rust (`.ts/.tsx/.js/.jsx/.mts/.cts/.mjs/.cjs/.rs`).
   Extracts imports (`import`, `export … from`, `require`, `import()`, Rust `use`,
   Rust `mod foo;` file-module declarations), exports and top-level symbols.
@@ -231,7 +231,7 @@ affected?"*. Impact is a bounded graph traversal over the existing
 file-dependency and symbol-usage edges — filesystem containment edges are never
 treated as code relationships.
 
-- **`wonder-code`** (`wonder-dev/crates/wonder-code`): `FileImpact` /
+- **`wonder-code`** (`engine/crates/wonder-code`): `FileImpact` /
   `SymbolImpact` with `file_impact` / `symbol_impact`. Traversal is
   direction-explicit (`dependents` = what imports/uses this; `dependencies` =
   what this imports/uses), bounded by a configurable max depth, deduplicated,

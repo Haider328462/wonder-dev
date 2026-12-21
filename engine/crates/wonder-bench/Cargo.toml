@@ -1,0 +1,16 @@
+[package]
+name = "wonder-bench"
+description = "Repeatable benchmark harness for Wonder Dev code indexing, usage queries and Git change intelligence"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+authors.workspace = true
+
+[dependencies]
+serde = { workspace = true }
+serde_json = { workspace = true }
+wonder-code = { workspace = true }
+wonder-core = { workspace = true }
+wonder-engine = { workspace = true }
+wonder-ignore = { workspace = true }
+wonder-service = { workspace = true }
