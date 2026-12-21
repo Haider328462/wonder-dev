@@ -76,4 +76,14 @@ export namespace WonderCommands {
         category: 'Wonder',
         label: 'Open Git/GitHub Accounts'
     };
+    export const CHECK_FOR_UPDATES: Command = {
+        id: 'wonder.checkForUpdates',
+        category: 'Wonder',
+        label: 'Check for Updates'
+    };
+    export const INSTALL_UPDATE: Command = {
+        id: 'wonder.installUpdate',
+        category: 'Wonder',
+        label: 'Install Update and Restart'
+    };
 }

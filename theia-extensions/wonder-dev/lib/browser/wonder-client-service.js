@@ -39,6 +39,8 @@ let WonderClientService = class WonderClientService {
         this.onEngineLog = this.onEngineLogEmitter.event;
         this.onEngineStateEmitter = new Emitter();
         this.onEngineState = this.onEngineStateEmitter.event;
+        this.onUpdateProgressEmitter = new Emitter();
+        this.onUpdateProgress = this.onUpdateProgressEmitter.event;
         this.onConnectionLostEmitter = new Emitter();
         this.onConnectionLost = this.onConnectionLostEmitter.event;
         this.onAccountsChangedEmitter = new Emitter();
@@ -52,7 +54,8 @@ let WonderClientService = class WonderClientService {
                 onStatusChanged: event => this.onStatusChangedEmitter.fire(event),
                 onDiagnosticsAdded: event => this.onDiagnosticsAddedEmitter.fire(event),
                 onEngineLog: event => this.onEngineLogEmitter.fire(event),
-                onEngineState: event => this.onEngineStateEmitter.fire(event)
+                onEngineState: event => this.onEngineStateEmitter.fire(event),
+                onUpdateProgress: event => this.onUpdateProgressEmitter.fire(event)
             };
             const proxy = this.connectionProvider.createProxy(WONDER_RPC_PATH, target);
             if (proxy.onDidCloseConnection) {
@@ -214,6 +217,12 @@ let WonderClientService = class WonderClientService {
     }
     getEngineLogs(root) {
         return this.invoke('engine logs', proxy => proxy.getEngineLogs(root), 15000);
+    }
+    updateCheck() {
+        return this.invoke('update check', proxy => proxy.updateCheck(), 25000);
+    }
+    updateInstall(version) {
+        return this.invoke('update install', proxy => proxy.updateInstall(version), 15 * 60000);
     }
 };
 WonderClientService = __decorate([

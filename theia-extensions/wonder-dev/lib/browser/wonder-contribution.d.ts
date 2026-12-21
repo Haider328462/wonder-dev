@@ -6,7 +6,7 @@
  *
  * SPDX-License-Identifier: MIT
  ********************************************************************************/
-import { AbstractViewContribution, ApplicationShell, FrontendApplicationContribution, KeybindingContribution, KeybindingRegistry, StatusBar, WidgetManager } from '@theia/core/lib/browser';
+import { AbstractViewContribution, ApplicationShell, FrontendApplicationContribution, KeybindingContribution, KeybindingRegistry, OpenerService, StatusBar, WidgetManager } from '@theia/core/lib/browser';
 import { ThemeService } from '@theia/core/lib/browser/theming';
 import { FrontendApplicationStateService } from '@theia/core/lib/browser/frontend-application-state';
 import { CommandContribution, CommandRegistry, CommandService, MenuContribution, MenuModelRegistry, MessageService } from '@theia/core/lib/common';
@@ -16,7 +16,7 @@ import { WorkspaceService } from '@theia/workspace/lib/browser';
 import { EditorManager } from '@theia/editor/lib/browser';
 import { FileDialogService } from '@theia/filesystem/lib/browser/file-dialog';
 import { FileService } from '@theia/filesystem/lib/browser/file-service';
-import { EngineStateNotification, InitOptions, StatusDto } from '../common/wonder-protocol.js';
+import { EngineStateNotification, InitOptions, StatusDto, UpdateCheckResult, UpdateProgressNotification } from '../common/wonder-protocol.js';
 import { WonderClientService } from './wonder-client-service.js';
 import { WonderGraphWidget } from './wonder-graph-widget.js';
 import { WonderSidebarWidget } from './wonder-sidebar-widget.js';
@@ -65,6 +65,7 @@ export declare class WonderContribution implements FrontendApplicationContributi
     protected readonly fileService: FileService;
     protected readonly editorManager: EditorManager;
     protected readonly themeService: ThemeService;
+    protected readonly openerService: OpenerService;
     protected output: OutputChannel | undefined;
     /** Live engine sessions keyed by the canonical root reported by the backend. */
     protected readonly sessions: Map<string, WonderSessionInfo>;
@@ -72,6 +73,12 @@ export declare class WonderContribution implements FrontendApplicationContributi
     protected readonly attachErrors: Map<string, string>;
     protected syncChain: Promise<void>;
     protected disposed: boolean;
+    protected updateInfo: UpdateCheckResult | undefined;
+    protected updateInstalling: boolean;
+    protected updateProgress: UpdateProgressNotification | undefined;
+    protected updateNotifiedVersion: string | undefined;
+    protected updateCheckTimer: ReturnType<typeof setTimeout> | undefined;
+    protected updateCheckInterval: ReturnType<typeof setInterval> | undefined;
     onStart(): Promise<void>;
     onStop(): void;
     registerCommands(commands: CommandRegistry): void;
@@ -102,6 +109,13 @@ export declare class WonderContribution implements FrontendApplicationContributi
     protected openGraphToSideCommand(): Promise<void>;
     protected graphActionCommand(action: (widget: WonderGraphWidget) => void, label: string): Promise<void>;
     protected openAccountsCommand(): Promise<void>;
+    protected scheduleUpdateChecks(): void;
+    protected checkForUpdatesCommand(): Promise<void>;
+    protected checkForUpdates(manual: boolean): Promise<void>;
+    protected notifyUpdateAvailable(result: UpdateCheckResult): Promise<void>;
+    protected openReleasePage(url?: string): Promise<void>;
+    protected refreshUpdateStatusBar(): Promise<void>;
+    protected installUpdateCommand(): Promise<void>;
     protected rescanCommand(): Promise<void>;
     protected exportSnapshotCommand(): Promise<void>;
     protected explainExclusionCommand(): Promise<void>;

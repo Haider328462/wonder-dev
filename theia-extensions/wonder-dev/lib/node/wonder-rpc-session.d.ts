@@ -6,7 +6,7 @@
  *
  * SPDX-License-Identifier: MIT
  ********************************************************************************/
-import { ChangesDto, CodeEdgesDto, CodeInfoDto, CodeStatsDto, CodeUsagesDto, DiagnosticsDto, EngineLogEntry, ExplainDto, ExportPreviewDto, ExportSnapshotDto, ExclusionsDto, FileImpactDto, GitAvailabilityDto, GitChangeImpactDto, GitChangedSymbolsDto, GitCompareDto, GitStatusDto, HistoryEntryDto, GraphViewDto, InitOptions, AccountCurrentResult, AccountDto, AccountCreateRequest, AccountDeleteRequest, AccountSetDefaultRequest, AccountSwitchRequest, AccountSwitchResult, AccountRepoStatus, AccountListResult, NodeResultDto, PreviewDto, ResolutionDiagnosticsDto, RescanDto, SearchDto, SemanticAnswerDto, SemanticQueryKind, SemanticStatusDto, StatusDto, SymbolImpactDto, TreeDto, WonderFrontendClient, WonderResult } from '../common/wonder-protocol.js';
+import { ChangesDto, CodeEdgesDto, CodeInfoDto, CodeStatsDto, CodeUsagesDto, DiagnosticsDto, EngineLogEntry, ExplainDto, ExportPreviewDto, ExportSnapshotDto, ExclusionsDto, FileImpactDto, GitAvailabilityDto, GitChangeImpactDto, GitChangedSymbolsDto, GitCompareDto, GitStatusDto, HistoryEntryDto, GraphViewDto, InitOptions, AccountCurrentResult, AccountDto, AccountCreateRequest, AccountDeleteRequest, AccountSetDefaultRequest, AccountSwitchRequest, AccountSwitchResult, AccountRepoStatus, AccountListResult, NodeResultDto, PreviewDto, ResolutionDiagnosticsDto, RescanDto, SearchDto, SemanticAnswerDto, SemanticQueryKind, SemanticStatusDto, StatusDto, SymbolImpactDto, TreeDto, UpdateCheckResult, UpdateInstallResult, WonderFrontendClient, WonderResult } from '../common/wonder-protocol.js';
 import { WonderBackendService } from './wonder-backend-service.js';
 /**
  * One RPC connection's view of the backend service. The object is installed as the target
@@ -60,6 +60,8 @@ export declare class WonderRpcSession {
     accountsStatus(root: string): Promise<WonderResult<AccountRepoStatus>>;
     restartEngine(root: string): Promise<WonderResult<StatusDto>>;
     getEngineLogs(root: string): Promise<WonderResult<EngineLogEntry[]>>;
+    updateCheck(): Promise<WonderResult<UpdateCheckResult>>;
+    updateInstall(version: string): Promise<WonderResult<UpdateInstallResult>>;
     dispose(): void;
 }
 //# sourceMappingURL=wonder-rpc-session.d.ts.map

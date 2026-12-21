@@ -425,7 +425,8 @@ impl WonderService {
 
     pub fn graph_view(&self, focus: &str, depth: u32, hidden: bool) -> Result<GraphViewDto, ServiceError> {
         let focus = Self::rel_or_err(focus)?;
-        let depth = (depth as usize).clamp(1, 64);
+        // depth 0 means "all depths": no nesting cap, however deep the project is.
+        let depth = if depth == 0 { usize::MAX } else { depth as usize };
         let s = self.engine.state();
         let Some(v) = s.graph.view_with_budget(&focus, depth, hidden, VIEW_NODE_BUDGET) else {
             let mut e = ServiceError::new(ServiceErrorKind::NodeNotFound, "no such node in the map");
@@ -1609,6 +1610,18 @@ mod tests {
         assert!(v.nodes.iter().any(|n| n.rel_path == "src/a.ts" && n.kind == NodeKind::File));
         assert!(v.child_counts.values().any(|c| *c > 0));
         assert!(!v.truncated);
+    }
+
+    #[test]
+    fn graph_view_depth_zero_shows_trees_deeper_than_64() {
+        let deep: String = (0..80).map(|i| format!("d{i}/")).collect();
+        let file = format!("{deep}leaf.ts");
+        let (_d, s) = service(&[(file.as_str(), b"x")]);
+        let limited = s.graph_view("", 64, true).unwrap();
+        assert!(!limited.nodes.iter().any(|n| n.rel_path == file));
+        let all = s.graph_view("", 0, true).unwrap();
+        assert!(all.nodes.iter().any(|n| n.rel_path == file));
+        assert!(!all.truncated);
     }
 
     #[test]

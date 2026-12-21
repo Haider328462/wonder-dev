@@ -57,6 +57,9 @@ import {
     StatusDto,
     SymbolImpactDto,
     TreeDto,
+    UpdateCheckResult,
+    UpdateInstallResult,
+    UpdateProgressNotification,
     WonderError,
     WonderErrorCodes,
     WonderFrontendClient,
@@ -88,6 +91,9 @@ export class WonderClientService {
     protected readonly onEngineStateEmitter = new Emitter<EngineStateNotification>();
     readonly onEngineState: Event<EngineStateNotification> = this.onEngineStateEmitter.event;
 
+    protected readonly onUpdateProgressEmitter = new Emitter<UpdateProgressNotification>();
+    readonly onUpdateProgress: Event<UpdateProgressNotification> = this.onUpdateProgressEmitter.event;
+
     protected readonly onConnectionLostEmitter = new Emitter<void>();
     readonly onConnectionLost: Event<void> = this.onConnectionLostEmitter.event;
 
@@ -108,7 +114,8 @@ export class WonderClientService {
                 onStatusChanged: event => this.onStatusChangedEmitter.fire(event),
                 onDiagnosticsAdded: event => this.onDiagnosticsAddedEmitter.fire(event),
                 onEngineLog: event => this.onEngineLogEmitter.fire(event),
-                onEngineState: event => this.onEngineStateEmitter.fire(event)
+                onEngineState: event => this.onEngineStateEmitter.fire(event),
+                onUpdateProgress: event => this.onUpdateProgressEmitter.fire(event)
             };
             const proxy = this.connectionProvider.createProxy<WonderRpcServer>(WONDER_RPC_PATH, target) as WonderRpcServer & { onDidCloseConnection?: Event<void> };
             if (proxy.onDidCloseConnection) {
@@ -320,5 +327,13 @@ export class WonderClientService {
 
     getEngineLogs(root: string): Promise<EngineLogEntry[]> {
         return this.invoke('engine logs', proxy => proxy.getEngineLogs(root), 15_000);
+    }
+
+    updateCheck(): Promise<UpdateCheckResult> {
+        return this.invoke('update check', proxy => proxy.updateCheck(), 25_000);
+    }
+
+    updateInstall(version: string): Promise<UpdateInstallResult> {
+        return this.invoke('update install', proxy => proxy.updateInstall(version), 15 * 60_000);
     }
 }

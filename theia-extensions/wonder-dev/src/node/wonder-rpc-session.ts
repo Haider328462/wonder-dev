@@ -48,6 +48,8 @@ import {
     StatusDto,
     SymbolImpactDto,
     TreeDto,
+    UpdateCheckResult,
+    UpdateInstallResult,
     WonderFrontendClient,
     WonderResult
 } from '../common/wonder-protocol.js';
@@ -218,6 +220,14 @@ export class WonderRpcSession {
 
     getEngineLogs(root: string): Promise<WonderResult<EngineLogEntry[]>> {
         return this.service.getEngineLogs(root, this.client);
+    }
+
+    updateCheck(): Promise<WonderResult<UpdateCheckResult>> {
+        return this.service.updateCheck(this.client);
+    }
+
+    updateInstall(version: string): Promise<WonderResult<UpdateInstallResult>> {
+        return this.service.updateInstall(version, this.client);
     }
 
     dispose(): void {

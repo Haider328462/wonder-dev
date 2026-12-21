@@ -18,8 +18,9 @@ var __param = (this && this.__param) || function (paramIndex, decorator) {
 import * as fs from 'fs';
 import { inject, injectable } from '@theia/core/shared/inversify';
 import { ILogger } from '@theia/core/lib/common';
-import { WonderError, WonderErrorCodes, toErrorPayload } from '../common/wonder-protocol.js';
+import { WONDER_APP_VERSION, WonderError, WonderErrorCodes, toErrorPayload } from '../common/wonder-protocol.js';
 import { resolveDaemonBinary, WonderDaemonClient } from './wonder-daemon-client.js';
+import { WonderUpdateService } from './wonder-update-service.js';
 const MAX_CONSECUTIVE_FAILURES = 5;
 const MAX_LOG_ENTRIES = 500;
 const IDLE_STOP_DELAY_MS = 15000;
@@ -208,7 +209,7 @@ class RootSession {
             binaryPath,
             respectGitignore: this.desiredRespectGitignore,
             clientName: 'wonder-dev-ide',
-            clientVersion: '0.2.0'
+            clientVersion: WONDER_APP_VERSION
         });
         this.startedRespectGitignore = this.desiredRespectGitignore;
         this.daemon = client;
@@ -467,7 +468,9 @@ let WonderBackendService = class WonderBackendService {
     constructor(logger) {
         this.logger = logger;
         this.sessions = new Map();
+        this.updateClients = new Set();
         this.logger.info('[wonder] backend service initialized');
+        this.updater = new WonderUpdateService(message => this.logger.info(`[wonder] ${message}`), event => this.broadcastUpdateProgress(event));
         this.startOrphanWatchdog();
     }
     /**
@@ -565,9 +568,30 @@ let WonderBackendService = class WonderBackendService {
     }
     /** Called when a frontend RPC connection closes. */
     disconnectClient(client) {
+        this.updateClients.delete(client);
         for (const session of this.sessions.values()) {
             session.removeSubscriber(client);
         }
+    }
+    broadcastUpdateProgress(event) {
+        for (const client of this.updateClients) {
+            try {
+                client.onUpdateProgress(event);
+            }
+            catch (_a) {
+                // A disconnected client must not break an update in progress.
+            }
+        }
+    }
+    /** Check the latest release manifest for a newer version. */
+    async updateCheck(client) {
+        this.updateClients.add(client);
+        return this.withResult(() => this.updater.check());
+    }
+    /** Download, verify, stage and install the latest release, then restart the app. */
+    async updateInstall(version, client) {
+        this.updateClients.add(client);
+        return this.withResult(() => this.updater.install(version));
     }
     async call(rawRoot, client, method, params, timeoutMs = DEFAULT_REQUEST_TIMEOUT_MS) {
         return this.withResult(async () => {

@@ -8,7 +8,7 @@
  ********************************************************************************/
 import { Emitter, Event } from '@theia/core/lib/common';
 import { ServiceConnectionProvider } from '@theia/core/lib/browser/messaging';
-import { ChangesDto, CodeEdgesDto, CodeInfoDto, CodeStatsDto, CodeUsagesDto, DiagnosticsAddedNotification, DiagnosticsDto, EngineLogEntry, EngineLogNotification, EngineStateNotification, ExplainDto, ExportPreviewDto, ExportSnapshotDto, ExclusionsDto, FileImpactDto, GitAvailabilityDto, GitChangeImpactDto, GitChangedSymbolsDto, GitCompareDto, GitStatusDto, GraphChangedNotification, GraphViewDto, HistoryEntryDto, InitOptions, AccountCurrentResult, AccountDto, AccountCreateRequest, AccountDeleteRequest, AccountSetDefaultRequest, AccountSwitchRequest, AccountSwitchResult, AccountRepoStatus, AccountListResult, NodeResultDto, PreviewDto, ResolutionDiagnosticsDto, RescanDto, SearchDto, SemanticAnswerDto, SemanticQueryKind, SemanticStatusDto, StatusChangedNotification, StatusDto, SymbolImpactDto, TreeDto, WonderResult, WonderRpcServer } from '../common/wonder-protocol.js';
+import { ChangesDto, CodeEdgesDto, CodeInfoDto, CodeStatsDto, CodeUsagesDto, DiagnosticsAddedNotification, DiagnosticsDto, EngineLogEntry, EngineLogNotification, EngineStateNotification, ExplainDto, ExportPreviewDto, ExportSnapshotDto, ExclusionsDto, FileImpactDto, GitAvailabilityDto, GitChangeImpactDto, GitChangedSymbolsDto, GitCompareDto, GitStatusDto, GraphChangedNotification, GraphViewDto, HistoryEntryDto, InitOptions, AccountCurrentResult, AccountDto, AccountCreateRequest, AccountDeleteRequest, AccountSetDefaultRequest, AccountSwitchRequest, AccountSwitchResult, AccountRepoStatus, AccountListResult, NodeResultDto, PreviewDto, ResolutionDiagnosticsDto, RescanDto, SearchDto, SemanticAnswerDto, SemanticQueryKind, SemanticStatusDto, StatusChangedNotification, StatusDto, SymbolImpactDto, TreeDto, UpdateCheckResult, UpdateInstallResult, UpdateProgressNotification, WonderResult, WonderRpcServer } from '../common/wonder-protocol.js';
 /**
  * Frontend access point to the Wonder engine. Talks to the Theia backend exclusively through
  * the workbench RPC channel (no HTTP, no ports) and re-emits engine push notifications.
@@ -28,6 +28,8 @@ export declare class WonderClientService {
     readonly onEngineLog: Event<EngineLogNotification>;
     protected readonly onEngineStateEmitter: Emitter<EngineStateNotification>;
     readonly onEngineState: Event<EngineStateNotification>;
+    protected readonly onUpdateProgressEmitter: Emitter<UpdateProgressNotification>;
+    readonly onUpdateProgress: Event<UpdateProgressNotification>;
     protected readonly onConnectionLostEmitter: Emitter<void>;
     readonly onConnectionLost: Event<void>;
     protected readonly onAccountsChangedEmitter: Emitter<void>;
@@ -83,5 +85,7 @@ export declare class WonderClientService {
     resolutionDiagnostics(root: string): Promise<ResolutionDiagnosticsDto>;
     restartEngine(root: string): Promise<StatusDto>;
     getEngineLogs(root: string): Promise<EngineLogEntry[]>;
+    updateCheck(): Promise<UpdateCheckResult>;
+    updateInstall(version: string): Promise<UpdateInstallResult>;
 }
 //# sourceMappingURL=wonder-client-service.d.ts.map

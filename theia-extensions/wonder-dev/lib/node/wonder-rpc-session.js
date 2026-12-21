@@ -133,6 +133,12 @@ export class WonderRpcSession {
     getEngineLogs(root) {
         return this.service.getEngineLogs(root, this.client);
     }
+    updateCheck() {
+        return this.service.updateCheck(this.client);
+    }
+    updateInstall(version) {
+        return this.service.updateInstall(version, this.client);
+    }
     dispose() {
         this.service.disconnectClient(this.client);
     }

@@ -9,8 +9,11 @@
 import { ContainerModule } from '@theia/core/shared/inversify';
 import { ElectronMainApplicationContribution } from '@theia/core/lib/electron-main/electron-main-application';
 import { IconContribution } from './icon-contribution.js';
+import { LaunchStateContribution } from './launch-state-contribution.js';
 export default new ContainerModule(bind => {
     bind(IconContribution).toSelf().inSingletonScope();
     bind(ElectronMainApplicationContribution).toService(IconContribution);
+    bind(LaunchStateContribution).toSelf().inSingletonScope();
+    bind(ElectronMainApplicationContribution).toService(LaunchStateContribution);
 });
 //# sourceMappingURL=wonder-main-module.js.map

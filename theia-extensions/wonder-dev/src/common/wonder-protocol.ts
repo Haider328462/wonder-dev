@@ -18,7 +18,9 @@
 export const WONDER_RPC_PATH = '/services/wonder-engine';
 export const WONDER_PROTOCOL_VERSION = 1;
 export const WONDER_PRODUCT_NAME = 'Wonder Dev';
-export const WONDER_APP_VERSION = '0.2.0';
+export const WONDER_APP_VERSION = '0.3.0';
+export const WONDER_UPDATE_MANIFEST_URL = 'https://github.com/Haider328462/wonder-dev/releases/latest/download/latest.json';
+export const WONDER_RELEASES_URL = 'https://github.com/Haider328462/wonder-dev/releases/latest';
 
 /** Stable application error codes used by the daemon (see `wonder-rpc`). */
 export const WonderErrorCodes = {
@@ -787,6 +789,55 @@ export interface EngineStateNotification {
     restarts: number;
 }
 
+// ---------------------------------------------------------------------------
+// Application updates (IDE-side RPC only; not part of the daemon protocol)
+// ---------------------------------------------------------------------------
+
+export interface UpdateAssetDto {
+    /** Direct download URL for the platform asset (AppImage on Linux). */
+    url: string;
+    /** Lowercase hex SHA-256 of the asset; required before an install is started. */
+    sha256?: string;
+    size?: number;
+}
+
+export interface UpdateManifestDto {
+    version: string;
+    releaseNotes?: string;
+    releaseUrl?: string;
+    publishedAt?: string;
+    /** Keyed by platform tag, e.g. `linux-x64`. */
+    assets?: Record<string, UpdateAssetDto>;
+}
+
+export interface UpdateCheckResult {
+    currentVersion: string;
+    latestVersion: string | null;
+    updateAvailable: boolean;
+    /** True when this build can download and swap itself (installed AppImage or unpacked app). */
+    canInstall: boolean;
+    releaseUrl?: string;
+    releaseNotes?: string;
+    publishedAt?: string;
+    checkedAt: number;
+    error?: string;
+}
+
+export type UpdatePhase = 'checking' | 'downloading' | 'verifying' | 'extracting' | 'installing' | 'restarting' | 'done' | 'error';
+
+export interface UpdateProgressNotification {
+    phase: UpdatePhase;
+    message: string;
+    version?: string;
+    percent?: number;
+}
+
+export interface UpdateInstallResult {
+    version: string;
+    restarting: boolean;
+    message: string;
+}
+
 /**
  * Methods the backend invokes on the frontend target (through the RPC proxy). Names start
  * with `on` so Theia's `RpcProxyFactory` treats them as notifications.
@@ -797,6 +848,7 @@ export interface WonderFrontendClient {
     onDiagnosticsAdded(event: DiagnosticsAddedNotification): void;
     onEngineLog(event: EngineLogNotification): void;
     onEngineState(event: EngineStateNotification): void;
+    onUpdateProgress(event: UpdateProgressNotification): void;
 }
 
 /**
@@ -851,6 +903,10 @@ export interface WonderRpcServer {
     semanticStatus(root: string): Promise<WonderResult<SemanticStatusDto>>;
     semanticQuery(root: string, kind: SemanticQueryKind, path: string, line: number, name?: string): Promise<WonderResult<SemanticAnswerDto>>;
     resolutionDiagnostics(root: string): Promise<WonderResult<ResolutionDiagnosticsDto>>;
+
+    // Application updates
+    updateCheck(): Promise<WonderResult<UpdateCheckResult>>;
+    updateInstall(version: string): Promise<WonderResult<UpdateInstallResult>>;
 }
 
 // ---------------------------------------------------------------------------

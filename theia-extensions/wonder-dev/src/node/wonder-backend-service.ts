@@ -21,6 +21,10 @@ import {
     InitResult,
     StatusChangedNotification,
     StatusDto,
+    UpdateCheckResult,
+    UpdateInstallResult,
+    UpdateProgressNotification,
+    WONDER_APP_VERSION,
     WonderError,
     WonderErrorCodes,
     WonderFrontendClient,
@@ -29,6 +33,7 @@ import {
 } from '../common/wonder-protocol.js';
 import { EngineLogNotification } from '../common/wonder-protocol.js';
 import { DaemonExitInfo, resolveDaemonBinary, WonderDaemonClient } from './wonder-daemon-client.js';
+import { WonderUpdateService } from './wonder-update-service.js';
 
 const MAX_CONSECUTIVE_FAILURES = 5;
 const MAX_LOG_ENTRIES = 500;
@@ -246,7 +251,7 @@ class RootSession {
             binaryPath,
             respectGitignore: this.desiredRespectGitignore,
             clientName: 'wonder-dev-ide',
-            clientVersion: '0.2.0'
+            clientVersion: WONDER_APP_VERSION
         });
         this.startedRespectGitignore = this.desiredRespectGitignore;
         this.daemon = client;
@@ -516,10 +521,16 @@ class RootSession {
 @injectable()
 export class WonderBackendService implements BackendApplicationContribution {
     protected readonly sessions = new Map<string, RootSession>();
+    protected readonly updateClients = new Set<WonderFrontendClient>();
+    protected readonly updater: WonderUpdateService;
     protected orphanWatchdog: NodeJS.Timeout | undefined;
 
     constructor(@inject(ILogger) protected readonly logger: ILogger) {
         this.logger.info('[wonder] backend service initialized');
+        this.updater = new WonderUpdateService(
+            message => this.logger.info(`[wonder] ${message}`),
+            event => this.broadcastUpdateProgress(event)
+        );
         this.startOrphanWatchdog();
     }
 
@@ -621,9 +632,32 @@ export class WonderBackendService implements BackendApplicationContribution {
 
     /** Called when a frontend RPC connection closes. */
     disconnectClient(client: WonderFrontendClient): void {
+        this.updateClients.delete(client);
         for (const session of this.sessions.values()) {
             session.removeSubscriber(client);
         }
+    }
+
+    protected broadcastUpdateProgress(event: UpdateProgressNotification): void {
+        for (const client of this.updateClients) {
+            try {
+                client.onUpdateProgress(event);
+            } catch {
+                // A disconnected client must not break an update in progress.
+            }
+        }
+    }
+
+    /** Check the latest release manifest for a newer version. */
+    async updateCheck(client: WonderFrontendClient): Promise<WonderResult<UpdateCheckResult>> {
+        this.updateClients.add(client);
+        return this.withResult(() => this.updater.check());
+    }
+
+    /** Download, verify, stage and install the latest release, then restart the app. */
+    async updateInstall(version: string, client: WonderFrontendClient): Promise<WonderResult<UpdateInstallResult>> {
+        this.updateClients.add(client);
+        return this.withResult(() => this.updater.install(version));
     }
 
     protected async call<T>(rawRoot: string, client: WonderFrontendClient, method: string, params: unknown, timeoutMs = DEFAULT_REQUEST_TIMEOUT_MS): Promise<WonderResult<T>> {

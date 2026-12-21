@@ -3,7 +3,7 @@
   "name": "wonder-dev-electron-app",
   "description": "Wonder Dev desktop IDE",
   "productName": "Wonder Dev",
-  "version": "0.2.0",
+  "version": "0.3.0",
   "main": "scripts/theia-electron-main.js",
   "license": "MIT",
   "author": "Haider Afzaal Ghous",
@@ -96,6 +96,6 @@
     "fs-extra": "^9.1.0",
     "react": "^19.3.1",
     "react-dom": "^19.3.1",
-    "wonder-dev-ext": "0.2.0"
+    "wonder-dev-ext": "0.3.0"
   }
 }

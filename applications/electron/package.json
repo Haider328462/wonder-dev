@@ -3,7 +3,7 @@
   "name": "wonder-dev-electron-app",
   "description": "Wonder Dev desktop IDE",
   "productName": "Wonder Dev",
-  "version": "0.2.0",
+  "version": "0.3.0",
   "main": "scripts/theia-electron-main.js",
   "license": "MIT",
   "author": "Haider Afzaal Ghous",
@@ -96,7 +96,7 @@
     "fs-extra": "^9.1.0",
     "react": "^19.3.1",
     "react-dom": "^19.3.1",
-    "wonder-dev-ext": "0.2.0"
+    "wonder-dev-ext": "0.3.0"
   },
   "devDependencies": {
     "@theia/bundle-plugin": "1.78.0",
@@ -129,6 +129,7 @@
     "start:debug": "yarn start --log-level=debug",
     "package": "yarn clean:dist && yarn rebuild && electron-builder -c.mac.identity=null --publish never",
     "package:dir": "yarn clean:dist && yarn rebuild && electron-builder -c.mac.identity=null --dir --publish never",
+    "release:manifest": "node scripts/write-update-manifest.js",
     "test": "mocha --timeout 60000 \"./test/*.spec.js\""
   }
 }

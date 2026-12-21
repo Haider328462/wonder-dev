@@ -8,8 +8,9 @@
  ********************************************************************************/
 import { ILogger } from '@theia/core/lib/common';
 import { BackendApplicationContribution } from '@theia/core/lib/node';
-import { DaemonState, EngineLogEntry, InitOptions, StatusDto, WonderError, WonderFrontendClient, WonderResult } from '../common/wonder-protocol.js';
+import { DaemonState, EngineLogEntry, InitOptions, StatusDto, UpdateCheckResult, UpdateInstallResult, UpdateProgressNotification, WonderError, WonderFrontendClient, WonderResult } from '../common/wonder-protocol.js';
 import { DaemonExitInfo, WonderDaemonClient } from './wonder-daemon-client.js';
+import { WonderUpdateService } from './wonder-update-service.js';
 /** Resolve and validate a workspace root to a canonical absolute directory. */
 declare function canonicalRoot(rawRoot: string): Promise<string>;
 /**
@@ -69,6 +70,8 @@ declare class RootSession {
 export declare class WonderBackendService implements BackendApplicationContribution {
     protected readonly logger: ILogger;
     protected readonly sessions: Map<string, RootSession>;
+    protected readonly updateClients: Set<WonderFrontendClient>;
+    protected readonly updater: WonderUpdateService;
     protected orphanWatchdog: NodeJS.Timeout | undefined;
     constructor(logger: ILogger);
     /**
@@ -87,6 +90,11 @@ export declare class WonderBackendService implements BackendApplicationContribut
     detach(rawRoot: string): Promise<void>;
     /** Called when a frontend RPC connection closes. */
     disconnectClient(client: WonderFrontendClient): void;
+    protected broadcastUpdateProgress(event: UpdateProgressNotification): void;
+    /** Check the latest release manifest for a newer version. */
+    updateCheck(client: WonderFrontendClient): Promise<WonderResult<UpdateCheckResult>>;
+    /** Download, verify, stage and install the latest release, then restart the app. */
+    updateInstall(version: string, client: WonderFrontendClient): Promise<WonderResult<UpdateInstallResult>>;
     protected call<T>(rawRoot: string, client: WonderFrontendClient, method: string, params: unknown, timeoutMs?: number): Promise<WonderResult<T>>;
     getStatus(root: string, client: WonderFrontendClient): Promise<WonderResult<StatusDto>>;
     graphView(root: string, client: WonderFrontendClient, focus: string, depth: number, hidden: boolean): Promise<WonderResult<import('../common/wonder-protocol.js').GraphViewDto>>;

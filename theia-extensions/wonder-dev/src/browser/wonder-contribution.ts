@@ -15,6 +15,8 @@ import {
     FrontendApplicationContribution,
     KeybindingContribution,
     KeybindingRegistry,
+    open as openWithService,
+    OpenerService,
     SingleTextInputDialog,
     StatusBar,
     StatusBarAlignment,
@@ -45,7 +47,10 @@ import {
     freshnessDisplay,
     InitOptions,
     StatusDto,
-    WONDER_APP_VERSION
+    UpdateCheckResult,
+    UpdateProgressNotification,
+    WONDER_APP_VERSION,
+    WONDER_RELEASES_URL
 } from '../common/wonder-protocol.js';
 import { WonderClientService } from './wonder-client-service.js';
 import { WonderCommands } from './wonder-commands.js';
@@ -58,7 +63,10 @@ export const WONDER_VIEW_CONTAINER_ID = 'wonder-container';
 export const WONDER_OUTPUT_CHANNEL = 'Wonder Engine';
 const WONDER_STATUS_BAR_ID = 'wonder.status';
 const WONDER_ACCOUNTS_STATUS_BAR_ID = 'wonder.accounts';
+const WONDER_UPDATE_STATUS_BAR_ID = 'wonder.update';
 const AMBER_STATUS_COLOR = 'var(--theia-statusBar-warningForeground, #cca700)';
+const UPDATE_CHECK_DELAY_MS = 4000;
+const UPDATE_CHECK_INTERVAL_MS = 6 * 60 * 60 * 1000;
 
 /**
  * Left-sidebar view contribution. The widget itself lives in the `wonder-container` view
@@ -149,6 +157,7 @@ export class WonderContribution implements FrontendApplicationContribution, Comm
     @inject(FileService) protected readonly fileService!: FileService;
     @inject(EditorManager) protected readonly editorManager!: EditorManager;
     @inject(ThemeService) protected readonly themeService!: ThemeService;
+    @inject(OpenerService) protected readonly openerService!: OpenerService;
 
     protected output: OutputChannel | undefined;
     /** Live engine sessions keyed by the canonical root reported by the backend. */
@@ -157,6 +166,12 @@ export class WonderContribution implements FrontendApplicationContribution, Comm
     protected readonly attachErrors = new Map<string, string>();
     protected syncChain: Promise<void> = Promise.resolve();
     protected disposed = false;
+    protected updateInfo: UpdateCheckResult | undefined;
+    protected updateInstalling = false;
+    protected updateProgress: UpdateProgressNotification | undefined;
+    protected updateNotifiedVersion: string | undefined;
+    protected updateCheckTimer: ReturnType<typeof setTimeout> | undefined;
+    protected updateCheckInterval: ReturnType<typeof setInterval> | undefined;
 
     // ------------------------------------------------------------------
     // FrontendApplicationContribution
@@ -222,6 +237,14 @@ export class WonderContribution implements FrontendApplicationContribution, Comm
         this.client.onAccountsChanged(() => {
             void this.refreshAccountsStatusBar();
         });
+        this.client.onUpdateProgress(event => {
+            if (!this.updateInstalling) {
+                return;
+            }
+            this.updateProgress = event;
+            this.log(event.phase === 'error' ? 'error' : 'info', `update: ${event.message}`);
+            void this.refreshUpdateStatusBar();
+        });
         this.workspaceService.onWorkspaceChanged(() => {
             void this.queueSync();
             void this.refreshAccountsStatusBar();
@@ -236,10 +259,19 @@ export class WonderContribution implements FrontendApplicationContribution, Comm
         // the shell or opening the graph tab.
         this.updateStatusBar();
         void this.queueSync().then(() => this.refreshAccountsStatusBar());
+        this.scheduleUpdateChecks();
     }
 
     onStop(): void {
         this.disposed = true;
+        if (this.updateCheckTimer !== undefined) {
+            clearTimeout(this.updateCheckTimer);
+            this.updateCheckTimer = undefined;
+        }
+        if (this.updateCheckInterval !== undefined) {
+            clearInterval(this.updateCheckInterval);
+            this.updateCheckInterval = undefined;
+        }
         const roots = [...this.sessions.values()].map(session => session.rawRoot);
         this.sessions.clear();
         this.attachErrors.clear();
@@ -268,6 +300,8 @@ export class WonderContribution implements FrontendApplicationContribution, Comm
         register(WonderCommands.TOGGLE_TEXT_TREE, () => this.graphActionCommand(widget => widget.toggleTextTree(), 'toggle the text tree'));
         register(WonderCommands.FOCUS_SEARCH, () => this.graphActionCommand(widget => widget.focusSearch(), 'focus graph search'));
         register(WonderCommands.OPEN_ACCOUNTS, () => this.openAccountsCommand());
+        register(WonderCommands.CHECK_FOR_UPDATES, () => this.checkForUpdatesCommand());
+        register(WonderCommands.INSTALL_UPDATE, () => this.installUpdateCommand());
     }
 
     // ------------------------------------------------------------------
@@ -284,7 +318,8 @@ export class WonderContribution implements FrontendApplicationContribution, Comm
             { commandId: WonderCommands.SHOW_DIAGNOSTICS.id, order: '6_wonder_diagnostics' },
             { commandId: WonderCommands.RESTART_ENGINE.id, order: '7_wonder_restart' },
             { commandId: WonderCommands.REVEAL_IN_GRAPH.id, order: '8_wonder_reveal' },
-            { commandId: WonderCommands.OPEN_ACCOUNTS.id, order: '9_wonder_accounts' }
+            { commandId: WonderCommands.OPEN_ACCOUNTS.id, order: '9_wonder_accounts' },
+            { commandId: WonderCommands.CHECK_FOR_UPDATES.id, order: '10_wonder_update' }
         ];
         for (const entry of entries) {
             menus.registerMenuAction(view, entry);
@@ -716,6 +751,196 @@ export class WonderContribution implements FrontendApplicationContribution, Comm
             await this.shell.activateWidget(WonderAccountsWidget.ID);
         } catch (error) {
             this.notifyError('Could not open Accounts panel', error);
+        }
+    }
+
+    // ------------------------------------------------------------------
+    // Application updates
+    // ------------------------------------------------------------------
+    protected scheduleUpdateChecks(): void {
+        this.updateCheckTimer = setTimeout(() => {
+            this.updateCheckTimer = undefined;
+            void this.checkForUpdates(false);
+        }, UPDATE_CHECK_DELAY_MS);
+        this.updateCheckInterval = setInterval(() => {
+            void this.checkForUpdates(false);
+        }, UPDATE_CHECK_INTERVAL_MS);
+    }
+
+    protected async checkForUpdatesCommand(): Promise<void> {
+        await this.checkForUpdates(true);
+    }
+
+    protected async checkForUpdates(manual: boolean): Promise<void> {
+        if (this.disposed || this.updateInstalling) {
+            return;
+        }
+        if (manual) {
+            void this.messageService.info('Wonder: checking for updates…');
+        }
+        try {
+            const result = await this.client.updateCheck();
+            if (this.disposed) {
+                return;
+            }
+            this.updateInfo = result;
+            if (result.error) {
+                this.log('warn', `update check failed: ${result.error}`);
+                if (manual) {
+                    void this.messageService.warn(`Wonder: could not check for updates: ${result.error}`);
+                }
+                await this.refreshUpdateStatusBar();
+                return;
+            }
+            const latest = result.latestVersion;
+            if (result.updateAvailable && latest) {
+                this.log('info', `update available: ${latest} (current ${result.currentVersion})`);
+                if (manual || this.updateNotifiedVersion !== latest) {
+                    this.updateNotifiedVersion = latest;
+                    void this.notifyUpdateAvailable(result);
+                }
+            } else if (manual) {
+                void this.messageService.info(`Wonder: you are on the latest version (${result.currentVersion}).`);
+            }
+            await this.refreshUpdateStatusBar();
+        } catch (error) {
+            if (manual) {
+                this.notifyError('Update check failed', error);
+            } else {
+                this.log('warn', `update check failed: ${describeError(error)}`);
+            }
+        }
+    }
+
+    protected async notifyUpdateAvailable(result: UpdateCheckResult): Promise<void> {
+        const latest = result.latestVersion;
+        if (!latest) {
+            return;
+        }
+        const actionLabel = result.canInstall ? 'Update' : 'Release Notes';
+        const action = await this.messageService.info(
+            `Wonder Dev ${latest} is available (you have ${result.currentVersion}).`,
+            { timeout: 0 },
+            actionLabel,
+            'Later'
+        );
+        if (action === actionLabel) {
+            if (result.canInstall) {
+                void this.installUpdateCommand();
+            } else {
+                await this.openReleasePage(result.releaseUrl);
+            }
+        }
+    }
+
+    protected async openReleasePage(url?: string): Promise<void> {
+        try {
+            await openWithService(this.openerService, new URI(url || WONDER_RELEASES_URL));
+        } catch {
+            try {
+                window.open(url || WONDER_RELEASES_URL, '_blank', 'noopener,noreferrer');
+            } catch {
+                // Opening the release page is best-effort.
+            }
+        }
+    }
+
+    protected async refreshUpdateStatusBar(): Promise<void> {
+        try {
+            if (this.updateInstalling) {
+                const progress = this.updateProgress;
+                const percent = progress?.percent;
+                const text = percent !== undefined
+                    ? `$(sync~spin) Wonder: updating ${progress?.version ?? ''}… ${percent}%`
+                    : `$(sync~spin) Wonder: ${progress?.message ?? 'updating…'}`;
+                await this.statusBar.setElement(WONDER_UPDATE_STATUS_BAR_ID, {
+                    text,
+                    alignment: StatusBarAlignment.LEFT,
+                    priority: 98,
+                    tooltip: progress?.message ?? 'Wonder Dev update in progress'
+                });
+                return;
+            }
+            const info = this.updateInfo;
+            if (info?.updateAvailable && info.latestVersion) {
+                await this.statusBar.setElement(WONDER_UPDATE_STATUS_BAR_ID, {
+                    text: `$(cloud-download) Update ${info.latestVersion}`,
+                    alignment: StatusBarAlignment.LEFT,
+                    priority: 98,
+                    color: AMBER_STATUS_COLOR,
+                    command: info.canInstall ? WonderCommands.INSTALL_UPDATE.id : WonderCommands.CHECK_FOR_UPDATES.id,
+                    tooltip: [
+                        `Wonder Dev ${info.latestVersion} is available (you have ${info.currentVersion}).`,
+                        info.canInstall
+                            ? 'Click to update and restart.'
+                            : 'Click to open the release page and download the new version.'
+                    ].join('\n')
+                });
+            } else {
+                await this.statusBar.removeElement(WONDER_UPDATE_STATUS_BAR_ID);
+            }
+        } catch {
+            // Status bar updates are best-effort during shutdown.
+        }
+    }
+
+    protected async installUpdateCommand(): Promise<void> {
+        if (this.updateInstalling) {
+            void this.messageService.info('Wonder: an update is already being installed.');
+            return;
+        }
+        let info = this.updateInfo;
+        if (!info || !info.updateAvailable || !info.latestVersion) {
+            await this.checkForUpdates(true);
+            info = this.updateInfo;
+        }
+        if (!info || !info.updateAvailable || !info.latestVersion) {
+            if (info && !info.error) {
+                void this.messageService.info(`Wonder: you are already on the latest version (${info.currentVersion}).`);
+            }
+            return;
+        }
+        if (!info.canInstall) {
+            const action = await this.messageService.warn(
+                `Wonder Dev ${info.latestVersion} is available, but this build cannot update itself automatically.`,
+                { timeout: 0 },
+                'Open Release Page'
+            );
+            if (action === 'Open Release Page') {
+                await this.openReleasePage(info.releaseUrl);
+            }
+            return;
+        }
+        const version = info.latestVersion;
+        this.updateInstalling = true;
+        this.updateProgress = {
+            phase: 'downloading',
+            version,
+            percent: 0,
+            message: `Downloading Wonder Dev ${version}…`
+        };
+        this.log('info', `starting update to ${version}`);
+        void this.refreshUpdateStatusBar();
+        try {
+            const result = await this.client.updateInstall(version);
+            this.log('info', result.message);
+            this.updateProgress = { phase: 'restarting', version, message: result.message };
+            void this.refreshUpdateStatusBar();
+            void this.messageService.info(result.message, { timeout: 0 });
+            // If the restart helper fails and the app is still alive, allow retrying.
+            setTimeout(() => {
+                if (!this.disposed && this.updateInstalling) {
+                    this.updateInstalling = false;
+                    this.updateProgress = undefined;
+                    this.log('warn', 'update restart did not complete; resetting update state');
+                    void this.refreshUpdateStatusBar();
+                }
+            }, 30_000);
+        } catch (error) {
+            this.updateInstalling = false;
+            this.updateProgress = undefined;
+            this.notifyError('Update failed', error);
+            await this.refreshUpdateStatusBar();
         }
     }
 

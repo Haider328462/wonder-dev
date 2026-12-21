@@ -27,9 +27,16 @@ import { WorkspaceCommands, WorkspaceService } from '@theia/workspace/lib/browse
 import { FileNavigatorCommands } from '@theia/navigator/lib/browser/file-navigator-commands';
 import { DAEMON_STATE_LABEL, freshnessDisplay, WonderError, WonderErrorCodes } from '../common/wonder-protocol.js';
 import { WonderClientService } from './wonder-client-service.js';
-import { buildLayout, dirForHit, displayRel, fmtBytes, fmtDateTime, hueFor, joinRoot, parentRel } from './wonder-graph-layout.js';
+import { buildLayout, dirForHit, displayRel, fmtBytes, fmtDateTime, ForceSimulation, hueFor, joinRoot, neighborsOf, nodeRadius, parentRel } from './wonder-graph-layout.js';
 import { copyToClipboard, describeError, usePickedRoot, useWorkspaceRoots } from './wonder-ui-utils.js';
-const DEPTH_OPTIONS = [1, 2, 3, 4, 8, 64];
+const DEPTH_OPTIONS = [
+    { value: 0, label: 'All depths' },
+    { value: 1, label: 'Depth 1' },
+    { value: 2, label: 'Depth 2' },
+    { value: 3, label: 'Depth 3' },
+    { value: 4, label: 'Depth 4' },
+    { value: 8, label: 'Depth 8' }
+];
 const IMPACT_DEPTH_OPTIONS = [1, 2, 3, 4, 8];
 const RELOAD_DEBOUNCE_MS = 150;
 const SEARCH_DEBOUNCE_MS = 120;
@@ -76,12 +83,15 @@ function computeFitTransform(layout, mode, width, height) {
     let maxY = -Infinity;
     for (const node of layout.nodes) {
         const approxW = Math.min(200, 36 + node.name.length * 7);
-        const left = mode === 'radial' ? node.x - approxW / 2 : node.x;
-        const right = mode === 'radial' ? node.x + approxW / 2 : node.x + approxW;
+        const half = mode === 'radial' ? Math.max(nodeRadius(node) + 4, Math.min(96, 20 + node.name.length * 3.2)) : approxW;
+        const left = mode === 'radial' ? node.x - half : node.x;
+        const right = mode === 'radial' ? node.x + half : node.x + approxW;
+        const topPad = mode === 'radial' ? nodeRadius(node) + 6 : 14;
+        const bottomPad = mode === 'radial' ? nodeRadius(node) + 24 : 14;
         minX = Math.min(minX, left);
         maxX = Math.max(maxX, right);
-        minY = Math.min(minY, node.y - 14);
-        maxY = Math.max(maxY, node.y + 14);
+        minY = Math.min(minY, node.y - topPad);
+        maxY = Math.max(maxY, node.y + bottomPad);
     }
     const pad = 32;
     const contentW = Math.max(1, maxX - minX);
@@ -260,7 +270,7 @@ const WonderGraphEmpty = ({ widget }) => (React.createElement("div", { className
     React.createElement("div", { className: "wonder-sr", "aria-live": "polite" })));
 WonderGraphEmpty.displayName = 'WonderGraphEmpty';
 const WonderGraphPanel = ({ widget, root, roots, onSelectRoot, panelApiRef, revealTarget, onRevealApplied }) => {
-    var _a, _b, _c, _d, _e, _f, _g, _h, _j, _k, _l, _m, _o, _p;
+    var _a, _b, _c, _d, _e, _f, _g, _h, _j, _k, _l, _m, _o, _p, _q, _r;
     const { client, themeService, editorManager, commandService, messageService } = widget;
     const [status, setStatus] = React.useState(undefined);
     const [statusError, setStatusError] = React.useState(null);
@@ -272,11 +282,13 @@ const WonderGraphPanel = ({ widget, root, roots, onSelectRoot, panelApiRef, reve
     const [reloadTick, setReloadTick] = React.useState(0);
     const [restarting, setRestarting] = React.useState(false);
     const [focus, setFocus] = React.useState('');
-    const [depth, setDepth] = React.useState(1);
+    const [depth, setDepth] = React.useState(0);
     const [layoutMode, setLayoutMode] = React.useState('tree');
     const [hidden, setHidden] = React.useState(false);
     const [textTree, setTextTree] = React.useState(false);
     const [selectedId, setSelectedId] = React.useState(undefined);
+    const [hoveredId, setHoveredId] = React.useState(null);
+    const [hoveredEdge, setHoveredEdge] = React.useState(null);
     const [query, setQuery] = React.useState('');
     const [hits, setHits] = React.useState([]);
     const [hitsError, setHitsError] = React.useState(null);
@@ -314,23 +326,62 @@ const WonderGraphPanel = ({ widget, root, roots, onSelectRoot, panelApiRef, reve
     const lastRevealNonceRef = React.useRef(null);
     const canvasRef = React.useRef(null);
     const stageRef = React.useRef(null);
+    const tooltipRef = React.useRef(null);
     const searchInputRef = React.useRef(null);
     const viewRef = React.useRef({ k: 1, tx: 0, ty: 0 });
     const sizeRef = React.useRef(size);
     const hitsRef = React.useRef([]);
+    const codeEdgeHitsRef = React.useRef([]);
     const drawRef = React.useRef(() => undefined);
     const dragRef = React.useRef(null);
+    const simRef = React.useRef(null);
+    const rafRef = React.useRef(null);
+    const hoveredIdRef = React.useRef(null);
+    const hoveredEdgeRef = React.useRef(null);
     const fitKeyRef = React.useRef('');
     sizeRef.current = size;
+    hoveredIdRef.current = hoveredId;
+    hoveredEdgeRef.current = hoveredEdge;
     const layout = React.useMemo(() => (view ? buildLayout(view, layoutMode) : null), [view, layoutMode]);
+    // Radial view: attach an interactive force simulation to the settled layout so
+    // nodes can be dragged (Obsidian-style) and the rest of the graph relaxes around them.
+    React.useEffect(() => {
+        if (rafRef.current !== null) {
+            cancelAnimationFrame(rafRef.current);
+            rafRef.current = null;
+        }
+        if (layout && layoutMode === 'radial') {
+            simRef.current = new ForceSimulation(layout, 0);
+        }
+        else {
+            simRef.current = null;
+        }
+        setHoveredId(null);
+        setHoveredEdge(null);
+        if (tooltipRef.current) {
+            tooltipRef.current.style.display = 'none';
+        }
+    }, [layout, layoutMode]);
+    React.useEffect(() => () => {
+        var _a;
+        if (rafRef.current !== null) {
+            cancelAnimationFrame(rafRef.current);
+            rafRef.current = null;
+        }
+        (_a = simRef.current) === null || _a === void 0 ? void 0 : _a.stop();
+    }, []);
     const selectedNode = layout && selectedId ? (_a = layout.byId.get(selectedId)) !== null && _a !== void 0 ? _a : null : null;
+    const hoveredNode = layout && hoveredId ? (_b = layout.byId.get(hoveredId)) !== null && _b !== void 0 ? _b : null : null;
+    const hoveredCodeEdge = hoveredEdge && codeGraph
+        ? (_c = codeGraph.edges.find(edge => edge.from === hoveredEdge.from && edge.to === hoveredEdge.to)) !== null && _c !== void 0 ? _c : null
+        : null;
     const selectedRel = selectedNode === null || selectedNode === void 0 ? void 0 : selectedNode.relPath;
     const selectedFileRel = selectedNode && selectedNode.kind === 'file' ? selectedNode.relPath : null;
     const activeMeta = meta && meta.id === selectedId ? meta : null;
     const activePreview = preview && preview.id === selectedId ? preview : null;
     const activeCode = codeInfo && codeInfo.id === selectedId ? codeInfo : null;
     const activeFileImpact = fileImpact && fileImpact.id === selectedId && fileImpact.direction === impactDirection && fileImpact.depth === impactDepth ? fileImpact : null;
-    const childCount = (_c = (_b = activeMeta === null || activeMeta === void 0 ? void 0 : activeMeta.data) === null || _b === void 0 ? void 0 : _b.childCount) !== null && _c !== void 0 ? _c : (selectedId && view ? view.childCounts[selectedId] : undefined);
+    const childCount = (_e = (_d = activeMeta === null || activeMeta === void 0 ? void 0 : activeMeta.data) === null || _d === void 0 ? void 0 : _d.childCount) !== null && _e !== void 0 ? _e : (selectedId && view ? view.childCounts[selectedId] : undefined);
     const gitStatus = gitState.status;
     const gitChangeKey = React.useMemo(() => gitStatus ? gitStatus.changes.map(c => `${c.path}:${c.changeType}:${c.staged ? 's' : ''}${c.unstaged ? 'u' : ''}${c.untracked ? 't' : ''}`).join('|') : '', [gitStatus]);
     const changedFileRels = React.useMemo(() => {
@@ -640,7 +691,7 @@ const WonderGraphPanel = ({ widget, root, roots, onSelectRoot, panelApiRef, reve
         viewRef.current = computeFitTransform(layout, layoutMode, size.w, size.h);
     }, [layout, layoutKey, layoutMode, size.w, size.h]);
     const draw = React.useCallback(() => {
-        var _a;
+        var _a, _b, _c, _d, _e, _f, _g;
         const canvas = canvasRef.current;
         if (!canvas) {
             return;
@@ -649,6 +700,7 @@ const WonderGraphPanel = ({ widget, root, roots, onSelectRoot, panelApiRef, reve
         const h = size.h;
         if (w <= 0 || h <= 0) {
             hitsRef.current = [];
+            codeEdgeHitsRef.current = [];
             return;
         }
         const dpr = window.devicePixelRatio || 1;
@@ -666,27 +718,50 @@ const WonderGraphPanel = ({ widget, root, roots, onSelectRoot, panelApiRef, reve
         ctx.clearRect(0, 0, w, h);
         if (!layout) {
             hitsRef.current = [];
+            codeEdgeHitsRef.current = [];
             return;
         }
         const theme = readCanvasTheme(themeService);
         const dark = ((_a = themeService.getCurrentTheme()) === null || _a === void 0 ? void 0 : _a.type) === 'dark';
         const camera = viewRef.current;
+        const radial = layoutMode === 'radial';
+        // Obsidian-style focus: hovering a node highlights it and its direct
+        // neighbours and dims everything else. Hovering a code link highlights
+        // that link and its two endpoint files.
+        const hoverNode = hoveredId ? (_b = layout.byId.get(hoveredId)) !== null && _b !== void 0 ? _b : null : null;
+        const focusSet = hoverNode ? new Set([hoverNode, ...Array.from(neighborsOf(hoverNode))]) : null;
+        const edgeFocus = hoveredEdge;
+        const hasFocus = !!hoverNode || !!edgeFocus;
+        const edgeEndpointIds = edgeFocus ? new Set([edgeFocus.from, edgeFocus.to]) : null;
+        const edgeHighlighted = (a, b) => {
+            if (edgeFocus) {
+                return (edgeFocus.from === a.id && edgeFocus.to === b.id) || (edgeFocus.from === b.id && edgeFocus.to === a.id);
+            }
+            return !!hoverNode && (a === hoverNode || b === hoverNode);
+        };
         ctx.save();
         ctx.translate(w / 2 + camera.tx, h / 2 + camera.ty);
         ctx.scale(camera.k, camera.k);
         // Containment edges
-        ctx.lineWidth = 1.2 / camera.k;
-        ctx.strokeStyle = theme.edge;
-        ctx.globalAlpha = dark ? 0.55 : 0.65;
+        ctx.lineCap = 'round';
         for (const node of layout.nodes) {
             const parent = node.parentNode;
             if (!parent) {
                 continue;
             }
+            const highlighted = edgeHighlighted(parent, node);
+            ctx.lineWidth = (highlighted ? 2.1 : radial ? 1.1 : 1.2) / camera.k;
+            ctx.strokeStyle = highlighted ? theme.ink : theme.edge;
+            ctx.globalAlpha = hasFocus ? (highlighted ? 0.9 : radial ? 0.12 : 0.16) : dark ? 0.55 : 0.65;
             ctx.beginPath();
-            if (layoutMode === 'radial') {
-                ctx.moveTo(parent.x, parent.y);
-                ctx.lineTo(node.x, node.y);
+            if (radial) {
+                const dx = node.x - parent.x;
+                const dy = node.y - parent.y;
+                const dist = Math.sqrt(dx * dx + dy * dy) || 1;
+                const pr = nodeRadius(parent) + 2;
+                const nr = nodeRadius(node) + 2;
+                ctx.moveTo(parent.x + (dx / dist) * pr, parent.y + (dy / dist) * pr);
+                ctx.lineTo(node.x - (dx / dist) * nr, node.y - (dy / dist) * nr);
             }
             else {
                 const px = parent.x + 86;
@@ -700,96 +775,205 @@ const WonderGraphPanel = ({ widget, root, roots, onSelectRoot, panelApiRef, reve
         }
         ctx.globalAlpha = 1;
         // Optional code dependency links
+        const edgeHits = [];
         if (showCodeLinks && codeGraph && codeGraph.edges.length > 0) {
             const byRel = new Map();
             for (const node of layout.nodes) {
                 byRel.set(node.relPath, node);
             }
             ctx.save();
-            ctx.strokeStyle = 'rgba(99, 102, 241, 0.55)';
-            ctx.lineWidth = 1.2 / camera.k;
-            ctx.setLineDash([4 / camera.k, 4 / camera.k]);
+            ctx.lineCap = 'round';
             for (const edge of codeGraph.edges) {
                 const from = byRel.get(edge.from);
                 const to = byRel.get(edge.to);
                 if (!from || !to || from === to) {
                     continue;
                 }
+                const highlighted = !!edgeFocus && edgeFocus.from === edge.from && edgeFocus.to === edge.to;
+                const touchingHover = !!hoverNode && (from === hoverNode || to === hoverNode);
+                const alpha = edgeFocus
+                    ? (highlighted ? 1 : 0.14)
+                    : hoverNode
+                        ? (touchingHover ? 0.95 : 0.1)
+                        : 0.72;
+                ctx.strokeStyle = `rgba(99, 102, 241, ${alpha})`;
+                ctx.fillStyle = `rgba(99, 102, 241, ${Math.min(1, alpha + 0.15)})`;
+                ctx.lineWidth = (highlighted ? 2.6 : touchingHover ? 2 : 1.35) / camera.k;
+                if (highlighted) {
+                    ctx.setLineDash([]);
+                }
+                else {
+                    ctx.setLineDash([4 / camera.k, 3.5 / camera.k]);
+                }
+                let x1 = from.x;
+                let y1 = from.y;
+                let x2 = to.x;
+                let y2 = to.y;
+                if (radial) {
+                    const dx = x2 - x1;
+                    const dy = y2 - y1;
+                    const dist = Math.sqrt(dx * dx + dy * dy) || 1;
+                    const ux = dx / dist;
+                    const uy = dy / dist;
+                    x1 += ux * (nodeRadius(from) + 2);
+                    y1 += uy * (nodeRadius(from) + 2);
+                    x2 -= ux * (nodeRadius(to) + 3);
+                    y2 -= uy * (nodeRadius(to) + 3);
+                    if (dist > nodeRadius(from) + nodeRadius(to) + 8) {
+                        edgeHits.push({ from, to, x1, y1, x2, y2 });
+                    }
+                }
                 ctx.beginPath();
-                if (layoutMode === 'radial') {
-                    ctx.moveTo(from.x, from.y);
-                    ctx.lineTo(to.x, to.y);
+                if (radial) {
+                    ctx.moveTo(x1, y1);
+                    ctx.lineTo(x2, y2);
                 }
                 else {
                     const fx = from.x + 86;
                     const fy = from.y;
                     const tx = to.x;
                     const ty = to.y;
+                    x1 = fx;
+                    y1 = fy;
+                    x2 = tx;
+                    y2 = ty;
                     ctx.moveTo(fx, fy);
                     ctx.bezierCurveTo(fx + 45, fy, tx - 45, ty, tx, ty);
                 }
                 ctx.stroke();
+                // Arrowhead at the target end so dependency direction is obvious.
+                const angle = Math.atan2(y2 - y1, x2 - x1);
+                const head = (highlighted ? 9 : 6.5) / Math.max(0.45, Math.min(1.4, camera.k));
+                ctx.setLineDash([]);
+                ctx.beginPath();
+                ctx.moveTo(x2, y2);
+                ctx.lineTo(x2 - head * Math.cos(angle - 0.42), y2 - head * Math.sin(angle - 0.42));
+                ctx.lineTo(x2 - head * Math.cos(angle + 0.42), y2 - head * Math.sin(angle + 0.42));
+                ctx.closePath();
+                ctx.fill();
             }
             ctx.restore();
         }
+        codeEdgeHitsRef.current = edgeHits;
         // Nodes
-        ctx.font = '12px -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif';
-        ctx.textBaseline = 'middle';
-        const maxLabelWidth = 170;
+        const maxLabelWidth = radial ? 150 : 170;
         const hits = [];
-        for (const node of layout.nodes) {
-            const changed = node.kind === 'file' && changedFileRels.has(node.relPath);
-            const selected = node.id === selectedId;
-            let label = node.name || '/';
-            let textWidth = ctx.measureText(label).width;
-            if (textWidth > maxLabelWidth) {
-                while (label.length > 1 && ctx.measureText(`${label}…`).width > maxLabelWidth) {
-                    label = label.slice(0, -1);
+        if (radial) {
+            for (const node of layout.nodes) {
+                const changed = node.kind === 'file' && changedFileRels.has(node.relPath);
+                const selected = node.id === selectedId;
+                const hovered = node.id === hoveredId;
+                const focused = !hasFocus || ((_c = focusSet === null || focusSet === void 0 ? void 0 : focusSet.has(node)) !== null && _c !== void 0 ? _c : false) || ((_d = edgeEndpointIds === null || edgeEndpointIds === void 0 ? void 0 : edgeEndpointIds.has(node.id)) !== null && _d !== void 0 ? _d : false);
+                const r = nodeRadius(node);
+                ctx.globalAlpha = focused ? 1 : 0.16;
+                // Soft halo for selected / hovered nodes.
+                if (selected || hovered) {
+                    ctx.beginPath();
+                    ctx.arc(node.x, node.y, r + 4, 0, Math.PI * 2);
+                    ctx.fillStyle = selected ? 'rgba(99, 102, 241, 0.22)' : dark ? 'rgba(255, 255, 255, 0.12)' : 'rgba(0, 0, 0, 0.08)';
+                    ctx.fill();
                 }
-                label = `${label}…`;
-                textWidth = ctx.measureText(label).width;
+                ctx.beginPath();
+                ctx.arc(node.x, node.y, r, 0, Math.PI * 2);
+                if (changed) {
+                    ctx.fillStyle = '#e3b341';
+                }
+                else if (node.kind === 'file') {
+                    ctx.fillStyle = `hsl(${hueFor(node.ext)}, 65%, ${dark ? 56 : 45}%)`;
+                }
+                else if (node.kind === 'workspace') {
+                    ctx.fillStyle = '#6366f1';
+                }
+                else {
+                    ctx.fillStyle = dark ? '#8b95a8' : '#687387';
+                }
+                ctx.fill();
+                ctx.lineWidth = (selected || hovered ? 2.4 : 1.1) / camera.k;
+                ctx.strokeStyle = selected ? theme.sel : changed ? '#e3b341' : hovered ? theme.ink : dark ? 'rgba(255, 255, 255, 0.55)' : 'rgba(0, 0, 0, 0.4)';
+                ctx.stroke();
+                let label = node.name || '/';
+                ctx.font = selected || hovered
+                    ? '600 12px -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif'
+                    : '12px -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif';
+                if (ctx.measureText(label).width > maxLabelWidth) {
+                    while (label.length > 1 && ctx.measureText(`${label}…`).width > maxLabelWidth) {
+                        label = label.slice(0, -1);
+                    }
+                    label = `${label}…`;
+                }
+                const showLabel = layout.nodes.length <= 900 || camera.k >= 0.55 || selected || hovered || ((_e = focusSet === null || focusSet === void 0 ? void 0 : focusSet.has(node)) !== null && _e !== void 0 ? _e : false);
+                if (showLabel) {
+                    ctx.textAlign = 'center';
+                    ctx.textBaseline = 'top';
+                    const ly = node.y + r + 4;
+                    ctx.lineWidth = 3 / camera.k;
+                    ctx.strokeStyle = dark ? 'rgba(18, 20, 26, 0.82)' : 'rgba(255, 255, 255, 0.85)';
+                    ctx.strokeText(label, node.x, ly);
+                    ctx.fillStyle = theme.ink;
+                    ctx.fillText(label, node.x, ly);
+                }
+                const hitR = r + 4;
+                hits.push({ x: node.x - hitR, y: node.y - hitR, w: hitR * 2, h: hitR * 2, node, cx: node.x, cy: node.y, r: hitR });
             }
-            const padX = 10;
-            const iconSpace = 9;
-            const pillW = textWidth + padX * 2 + iconSpace;
-            const pillH = 21;
-            let rx;
-            let ry = node.y - pillH / 2;
-            if (layoutMode === 'radial') {
-                rx = node.x - pillW / 2;
+            ctx.textAlign = 'left';
+            ctx.textBaseline = 'middle';
+            ctx.globalAlpha = 1;
+        }
+        else {
+            ctx.font = '12px -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif';
+            ctx.textBaseline = 'middle';
+            for (const node of layout.nodes) {
+                const changed = node.kind === 'file' && changedFileRels.has(node.relPath);
+                const selected = node.id === selectedId;
+                const hovered = node.id === hoveredId;
+                const focused = !hasFocus || ((_f = focusSet === null || focusSet === void 0 ? void 0 : focusSet.has(node)) !== null && _f !== void 0 ? _f : false) || ((_g = edgeEndpointIds === null || edgeEndpointIds === void 0 ? void 0 : edgeEndpointIds.has(node.id)) !== null && _g !== void 0 ? _g : false);
+                ctx.globalAlpha = focused ? 1 : 0.24;
+                let label = node.name || '/';
+                let textWidth = ctx.measureText(label).width;
+                if (textWidth > maxLabelWidth) {
+                    while (label.length > 1 && ctx.measureText(`${label}…`).width > maxLabelWidth) {
+                        label = label.slice(0, -1);
+                    }
+                    label = `${label}…`;
+                    textWidth = ctx.measureText(label).width;
+                }
+                const padX = 10;
+                const iconSpace = 9;
+                const pillW = textWidth + padX * 2 + iconSpace;
+                const pillH = 21;
+                const rx = node.x;
+                const ry = node.y - pillH / 2;
+                if (node.kind === 'file') {
+                    ctx.fillStyle = `hsla(${hueFor(node.ext)}, 65%, ${dark ? 55 : 45}%, ${hovered || selected ? 0.4 : 0.26})`;
+                }
+                else if (node.kind === 'workspace') {
+                    ctx.fillStyle = 'rgba(99, 102, 241, 0.20)';
+                }
+                else {
+                    ctx.fillStyle = dark ? 'rgba(160, 170, 190, 0.16)' : 'rgba(40, 50, 70, 0.09)';
+                }
+                roundedRectPath(ctx, rx, ry, pillW, pillH, 5);
+                ctx.fill();
+                ctx.lineWidth = (selected ? 2 : changed ? 2 : hovered ? 1.8 : 1) / camera.k;
+                ctx.strokeStyle = selected ? theme.sel : changed ? '#e3b341' : hovered ? theme.ink : theme.edge;
+                ctx.stroke();
+                ctx.beginPath();
+                ctx.arc(rx + padX, node.y, 3, 0, Math.PI * 2);
+                ctx.fillStyle = changed
+                    ? '#e3b341'
+                    : node.kind === 'file'
+                        ? `hsl(${hueFor(node.ext)}, 65%, 55%)`
+                        : theme.muted;
+                ctx.fill();
+                ctx.fillStyle = theme.ink;
+                ctx.fillText(label, rx + padX + iconSpace, node.y);
+                hits.push({ x: rx, y: ry, w: pillW, h: pillH, node });
             }
-            else {
-                rx = node.x;
-            }
-            if (node.kind === 'file') {
-                ctx.fillStyle = `hsla(${hueFor(node.ext)}, 65%, ${dark ? 55 : 45}%, 0.26)`;
-            }
-            else if (node.kind === 'workspace') {
-                ctx.fillStyle = 'rgba(99, 102, 241, 0.20)';
-            }
-            else {
-                ctx.fillStyle = dark ? 'rgba(160, 170, 190, 0.16)' : 'rgba(40, 50, 70, 0.09)';
-            }
-            roundedRectPath(ctx, rx, ry, pillW, pillH, 5);
-            ctx.fill();
-            ctx.lineWidth = (selected ? 2 : changed ? 2 : 1) / camera.k;
-            ctx.strokeStyle = selected ? theme.sel : changed ? '#e3b341' : theme.edge;
-            ctx.stroke();
-            ctx.beginPath();
-            ctx.arc(rx + padX, node.y, 3, 0, Math.PI * 2);
-            ctx.fillStyle = changed
-                ? '#e3b341'
-                : node.kind === 'file'
-                    ? `hsl(${hueFor(node.ext)}, 65%, 55%)`
-                    : theme.muted;
-            ctx.fill();
-            ctx.fillStyle = theme.ink;
-            ctx.fillText(label, rx + padX + iconSpace, node.y);
-            hits.push({ x: rx, y: ry, w: pillW, h: pillH, node });
+            ctx.globalAlpha = 1;
         }
         hitsRef.current = hits;
         ctx.restore();
-    }, [themeService, layout, layoutMode, size.w, size.h, selectedId, showCodeLinks, codeGraph, themeTick, changedFileRels]);
+    }, [themeService, layout, layoutMode, size.w, size.h, selectedId, showCodeLinks, codeGraph, themeTick, changedFileRels, hoveredId, hoveredEdge]);
     React.useEffect(() => {
         drawRef.current = draw;
         draw();
@@ -1225,7 +1409,30 @@ const WonderGraphPanel = ({ widget, root, roots, onSelectRoot, panelApiRef, reve
     // ------------------------------------------------------------------
     // Canvas pointer interaction
     // ------------------------------------------------------------------
-    const hitAt = (clientX, clientY) => {
+    const kickSimulation = React.useCallback((alpha) => {
+        const sim = simRef.current;
+        if (!sim) {
+            return;
+        }
+        sim.reheat(alpha);
+        if (rafRef.current !== null) {
+            return;
+        }
+        const step = () => {
+            rafRef.current = null;
+            const current = simRef.current;
+            if (!current || !current.running) {
+                return;
+            }
+            current.tick(1);
+            drawRef.current();
+            if (current.running) {
+                rafRef.current = requestAnimationFrame(step);
+            }
+        };
+        rafRef.current = requestAnimationFrame(step);
+    }, []);
+    const worldAt = (clientX, clientY) => {
         const canvas = canvasRef.current;
         if (!canvas) {
             return null;
@@ -1234,32 +1441,128 @@ const WonderGraphPanel = ({ widget, root, roots, onSelectRoot, panelApiRef, reve
         const px = clientX - rect.left;
         const py = clientY - rect.top;
         const camera = viewRef.current;
-        const wx = (px - sizeRef.current.w / 2 - camera.tx) / camera.k;
-        const wy = (py - sizeRef.current.h / 2 - camera.ty) / camera.k;
+        return {
+            x: (px - sizeRef.current.w / 2 - camera.tx) / camera.k,
+            y: (py - sizeRef.current.h / 2 - camera.ty) / camera.k
+        };
+    };
+    const hitAt = (clientX, clientY) => {
+        const world = worldAt(clientX, clientY);
+        if (!world) {
+            return null;
+        }
+        const { x: wx, y: wy } = world;
         const hitsNow = hitsRef.current;
         for (let index = hitsNow.length - 1; index >= 0; index--) {
             const hit = hitsNow[index];
-            if (wx >= hit.x && wx <= hit.x + hit.w && wy >= hit.y && wy <= hit.y + hit.h) {
+            if (hit.cx !== undefined && hit.cy !== undefined && hit.r !== undefined) {
+                const dx = wx - hit.cx;
+                const dy = wy - hit.cy;
+                if (dx * dx + dy * dy <= hit.r * hit.r) {
+                    return hit.node;
+                }
+            }
+            else if (wx >= hit.x && wx <= hit.x + hit.w && wy >= hit.y && wy <= hit.y + hit.h) {
                 return hit.node;
             }
         }
         return null;
+    };
+    const edgeAt = (clientX, clientY) => {
+        if (layoutMode !== 'radial') {
+            return null;
+        }
+        const world = worldAt(clientX, clientY);
+        if (!world) {
+            return null;
+        }
+        const threshold = 7 / viewRef.current.k + 2;
+        const edges = codeEdgeHitsRef.current;
+        for (let index = edges.length - 1; index >= 0; index--) {
+            const edge = edges[index];
+            const dx = edge.x2 - edge.x1;
+            const dy = edge.y2 - edge.y1;
+            const len2 = dx * dx + dy * dy || 1;
+            let t = ((world.x - edge.x1) * dx + (world.y - edge.y1) * dy) / len2;
+            t = Math.max(0, Math.min(1, t));
+            const px = edge.x1 + t * dx;
+            const py = edge.y1 + t * dy;
+            const ddx = world.x - px;
+            const ddy = world.y - py;
+            if (Math.sqrt(ddx * ddx + ddy * ddy) <= threshold) {
+                return edge;
+            }
+        }
+        return null;
+    };
+    const positionTooltip = (clientX, clientY) => {
+        const stage = stageRef.current;
+        const tip = tooltipRef.current;
+        if (!stage || !tip) {
+            return;
+        }
+        const rect = stage.getBoundingClientRect();
+        const x = Math.min(rect.width - 16, Math.max(16, clientX - rect.left));
+        const y = Math.max(16, clientY - rect.top - 14);
+        tip.style.left = `${x}px`;
+        tip.style.top = `${y}px`;
+        tip.dataset.visible = 'true';
+    };
+    const hideTooltip = () => {
+        if (tooltipRef.current) {
+            delete tooltipRef.current.dataset.visible;
+        }
+    };
+    const updateHover = (nodeId, edge) => {
+        if (hoveredIdRef.current !== nodeId) {
+            hoveredIdRef.current = nodeId;
+            setHoveredId(nodeId);
+        }
+        const prev = hoveredEdgeRef.current;
+        const same = (!prev && !edge) || (!!prev && !!edge && prev.from === edge.from && prev.to === edge.to);
+        if (!same) {
+            hoveredEdgeRef.current = edge;
+            setHoveredEdge(edge);
+        }
+    };
+    const clearHover = () => {
+        updateHover(null, null);
+        hideTooltip();
+        if (canvasRef.current) {
+            canvasRef.current.style.cursor = '';
+        }
     };
     const handlePointerDown = (event) => {
         if (event.button !== 0) {
             return;
         }
         event.currentTarget.setPointerCapture(event.pointerId);
+        const node = hitAt(event.clientX, event.clientY);
+        const world = worldAt(event.clientX, event.clientY);
+        let dragNode;
+        let offsetX;
+        let offsetY;
+        if (layoutMode === 'radial' && node && world && simRef.current) {
+            dragNode = node;
+            offsetX = world.x - node.x;
+            offsetY = world.y - node.y;
+            simRef.current.pin(node, node.x, node.y);
+        }
         dragRef.current = {
             pointerId: event.pointerId,
             startX: event.clientX,
             startY: event.clientY,
             startTx: viewRef.current.tx,
             startTy: viewRef.current.ty,
-            moved: false
+            moved: false,
+            node: dragNode,
+            offsetX,
+            offsetY
         };
+        hideTooltip();
     };
     const handlePointerMove = (event) => {
+        var _a;
         const drag = dragRef.current;
         if (drag && drag.pointerId === event.pointerId) {
             const dx = event.clientX - drag.startX;
@@ -1269,13 +1572,32 @@ const WonderGraphPanel = ({ widget, root, roots, onSelectRoot, panelApiRef, reve
                 setDragging(true);
             }
             if (drag.moved) {
-                viewRef.current = Object.assign(Object.assign({}, viewRef.current), { tx: drag.startTx + dx, ty: drag.startTy + dy });
-                drawRef.current();
+                if (drag.node && drag.offsetX !== undefined && drag.offsetY !== undefined) {
+                    const world = worldAt(event.clientX, event.clientY);
+                    if (world && simRef.current) {
+                        simRef.current.pin(drag.node, world.x - drag.offsetX, world.y - drag.offsetY);
+                        kickSimulation(0.55);
+                        drawRef.current();
+                    }
+                }
+                else {
+                    viewRef.current = Object.assign(Object.assign({}, viewRef.current), { tx: drag.startTx + dx, ty: drag.startTy + dy });
+                    drawRef.current();
+                }
             }
             return;
         }
         const node = hitAt(event.clientX, event.clientY);
-        event.currentTarget.style.cursor = node ? 'pointer' : '';
+        const edge = node ? null : edgeAt(event.clientX, event.clientY);
+        updateHover((_a = node === null || node === void 0 ? void 0 : node.id) !== null && _a !== void 0 ? _a : null, edge ? { from: edge.from.id, to: edge.to.id } : null);
+        if (node || edge) {
+            event.currentTarget.style.cursor = 'pointer';
+            positionTooltip(event.clientX, event.clientY);
+        }
+        else {
+            event.currentTarget.style.cursor = '';
+            hideTooltip();
+        }
     };
     const handlePointerUp = (event) => {
         const drag = dragRef.current;
@@ -1290,17 +1612,34 @@ const WonderGraphPanel = ({ widget, root, roots, onSelectRoot, panelApiRef, reve
         }
         dragRef.current = null;
         setDragging(false);
+        if (drag.node && simRef.current) {
+            simRef.current.pin(null);
+            if (drag.moved) {
+                kickSimulation(0.35);
+            }
+        }
         if (!drag.moved) {
             const node = hitAt(event.clientX, event.clientY);
             if (node) {
                 setSelectedId(node.id);
             }
+            else {
+                const edge = edgeAt(event.clientX, event.clientY);
+                if (edge) {
+                    setSelectedId(edge.to.id);
+                }
+            }
         }
     };
     const handlePointerCancel = (event) => {
         if (dragRef.current && dragRef.current.pointerId === event.pointerId) {
+            const drag = dragRef.current;
             dragRef.current = null;
             setDragging(false);
+            if (drag.node && simRef.current) {
+                simRef.current.pin(null);
+                kickSimulation(0.25);
+            }
         }
     };
     const handleDoubleClick = (event) => {
@@ -1316,7 +1655,7 @@ const WonderGraphPanel = ({ widget, root, roots, onSelectRoot, panelApiRef, reve
         React.createElement("button", { type: "button", className: "wonder-tree-node", "aria-current": node.id === selectedId ? 'true' : undefined, title: displayRel(node.relPath), onClick: () => setSelectedId(node.id), onDoubleClick: () => activateNode(node) }, (node.kind === 'directory' || node.kind === 'workspace' ? '▸ ' : '· ') + node.name),
         node.kids.length > 0 && React.createElement("ul", null, node.kids.map(renderTreeItem))));
     const fresh = freshnessDisplay(status === null || status === void 0 ? void 0 : status.freshness);
-    const projectName = (_d = root.split('/').filter(Boolean).pop()) !== null && _d !== void 0 ? _d : root;
+    const projectName = (_f = root.split('/').filter(Boolean).pop()) !== null && _f !== void 0 ? _f : root;
     const crumb = focus ? displayRel(focus) : '/';
     return (React.createElement("div", { className: "wonder-graph-root" },
         React.createElement("div", { className: "wonder-bar" },
@@ -1332,9 +1671,7 @@ const WonderGraphPanel = ({ widget, root, roots, onSelectRoot, panelApiRef, reve
                         setShowHits(false);
                     } } }),
                 showHits && query.trim().length > 0 && (React.createElement("div", { className: "wonder-hits", style: { top: '100%', left: 0, marginTop: 2 } }, hitsError ? (React.createElement("div", { className: "wonder-error wonder-pad wonder-small" }, hitsError)) : searching && hits.length === 0 ? (React.createElement("div", { className: "wonder-muted wonder-pad wonder-small" }, "Searching\u2026")) : hits.length === 0 ? (React.createElement("div", { className: "wonder-muted wonder-pad wonder-small" }, "No matches")) : (hits.map(hit => (React.createElement("button", { key: hit.id, type: "button", onClick: () => pickHit(hit), title: displayRel(hit.rel) }, displayRel(hit.rel)))))))),
-            React.createElement("select", { className: "wonder-select", "aria-label": "Depth", title: "Graph depth", value: depth, onChange: event => setDepth(Number(event.target.value)) }, DEPTH_OPTIONS.map(option => (React.createElement("option", { key: option, value: option },
-                "Depth ",
-                option)))),
+            React.createElement("select", { className: "wonder-select", "aria-label": "Depth", title: "Graph depth", value: depth, onChange: event => setDepth(Number(event.target.value)) }, DEPTH_OPTIONS.map(option => (React.createElement("option", { key: option.value, value: option.value }, option.label)))),
             React.createElement("select", { className: "wonder-select", "aria-label": "Layout", title: "Graph layout", value: layoutMode, onChange: event => setLayoutMode(event.target.value) },
                 React.createElement("option", { value: "tree" }, "Tree"),
                 React.createElement("option", { value: "radial" }, "Radial")),
@@ -1348,7 +1685,28 @@ const WonderGraphPanel = ({ widget, root, roots, onSelectRoot, panelApiRef, reve
             React.createElement("button", { type: "button", className: "wonder-btn wonder-btn-ghost", title: "Reload graph", onClick: refresh }, "Reload")),
         React.createElement("div", { className: "wonder-atlas" },
             React.createElement("div", { className: "wonder-stage", ref: stageRef },
-                React.createElement("canvas", { ref: canvasRef, className: `wonder-canvas${dragging ? ' wonder-drag' : ''}`, tabIndex: 0, "aria-label": "Wonder Graph canvas", onPointerDown: handlePointerDown, onPointerMove: handlePointerMove, onPointerUp: handlePointerUp, onPointerCancel: handlePointerCancel, onDoubleClick: handleDoubleClick }),
+                React.createElement("canvas", { ref: canvasRef, className: `wonder-canvas${dragging ? ' wonder-drag' : ''}`, tabIndex: 0, "aria-label": "Wonder Graph canvas", onPointerDown: handlePointerDown, onPointerMove: handlePointerMove, onPointerUp: handlePointerUp, onPointerCancel: handlePointerCancel, onPointerLeave: clearHover, onDoubleClick: handleDoubleClick }),
+                React.createElement("div", { ref: tooltipRef, className: "wonder-tooltip", role: "tooltip" }, hoveredNode ? (React.createElement(React.Fragment, null,
+                    React.createElement("strong", { className: "wonder-tooltip-title" }, hoveredNode.name || '/'),
+                    React.createElement("span", { className: "wonder-tooltip-path mono" }, displayRel(hoveredNode.relPath)),
+                    React.createElement("span", { className: "wonder-tooltip-meta" },
+                        hoveredNode.kind,
+                        " \u00B7 ",
+                        hoveredNode.kids.length + (hoveredNode.parentNode ? 1 : 0),
+                        " connection",
+                        hoveredNode.kids.length + (hoveredNode.parentNode ? 1 : 0) === 1 ? '' : 's',
+                        hoveredNode.kind === 'file' && hoveredNode.size != null ? ` · ${fmtBytes(hoveredNode.size)}` : ''),
+                    React.createElement("span", { className: "wonder-tooltip-hint" },
+                        "Click to select \u00B7 double-click to ",
+                        hoveredNode.kind === 'file' || hoveredNode.kind === 'symlink' ? 'open' : 'focus'))) : hoveredCodeEdge ? (React.createElement(React.Fragment, null,
+                    React.createElement("strong", { className: "wonder-tooltip-title" }, "Code dependency"),
+                    React.createElement("span", { className: "wonder-tooltip-path mono" },
+                        displayRel(hoveredCodeEdge.from),
+                        " \u2192 ",
+                        displayRel(hoveredCodeEdge.to)),
+                    React.createElement("span", { className: "wonder-tooltip-hint" },
+                        "Click to select ",
+                        displayRel(hoveredCodeEdge.to)))) : null),
                 loading && !view && !loadError && (React.createElement("div", { className: "wonder-stage-message" },
                     React.createElement("div", { className: "wonder-spinner", "aria-hidden": "true" }),
                     React.createElement("h3", null, "Loading graph\u2026"),
@@ -1370,7 +1728,9 @@ const WonderGraphPanel = ({ widget, root, roots, onSelectRoot, panelApiRef, reve
                 textTree && layout && (React.createElement("div", { className: "wonder-tree-overlay", "aria-label": "Graph text tree" },
                     React.createElement("ul", null, renderTreeItem(layout.root)))),
                 React.createElement("div", { className: "wonder-legend" },
-                    React.createElement("span", null, "Drag to pan \u00B7 scroll to zoom \u00B7 click to select \u00B7 double-click to open"),
+                    React.createElement("span", null, layoutMode === 'radial'
+                        ? 'Drag a node to move it · drag background to pan · scroll to zoom · hover to highlight · double-click to open'
+                        : 'Drag to pan · scroll to zoom · click to select · double-click to open'),
                     layout && (React.createElement("span", null,
                         layout.nodes.length,
                         " node",
@@ -1435,17 +1795,17 @@ const WonderGraphPanel = ({ widget, root, roots, onSelectRoot, panelApiRef, reve
                         (activePreview === null || activePreview === void 0 ? void 0 : activePreview.error) && React.createElement("p", { className: "wonder-error wonder-small" }, activePreview.error),
                         (activePreview === null || activePreview === void 0 ? void 0 : activePreview.data) && (React.createElement("div", null,
                             React.createElement("div", { className: "wonder-preview" },
-                                React.createElement("pre", null, activePreview.data.binary ? '(binary file)' : ((_e = activePreview.data.text) !== null && _e !== void 0 ? _e : ''))),
+                                React.createElement("pre", null, activePreview.data.binary ? '(binary file)' : ((_g = activePreview.data.text) !== null && _g !== void 0 ? _g : ''))),
                             activePreview.data.truncated && (React.createElement("p", { className: "wonder-muted wonder-small" },
                                 "Showing the first part of ",
                                 fmtBytes(activePreview.data.size),
                                 ".")))))),
                     selectedNode.kind === 'file' && (React.createElement("div", null,
                         React.createElement("h3", { className: "wonder-side-subtitle" }, "Code"),
-                        semStatus && (React.createElement("p", { className: "wonder-muted wonder-small wonder-sem-status", "data-sem-any-ready": ((_f = semStatus.data) === null || _f === void 0 ? void 0 : _f.anyReady) ? 'true' : 'false', "data-sem-error": (_g = semStatus.error) !== null && _g !== void 0 ? _g : '', title: (_k = (_j = (_h = semStatus.data) === null || _h === void 0 ? void 0 : _h.fallback) !== null && _j !== void 0 ? _j : semStatus.error) !== null && _k !== void 0 ? _k : '' },
+                        semStatus && (React.createElement("p", { className: "wonder-muted wonder-small wonder-sem-status", "data-sem-any-ready": ((_h = semStatus.data) === null || _h === void 0 ? void 0 : _h.anyReady) ? 'true' : 'false', "data-sem-error": (_j = semStatus.error) !== null && _j !== void 0 ? _j : '', title: (_m = (_l = (_k = semStatus.data) === null || _k === void 0 ? void 0 : _k.fallback) !== null && _l !== void 0 ? _l : semStatus.error) !== null && _m !== void 0 ? _m : '' },
                             "Semantic:",
                             ' ',
-                            ((_m = (_l = semStatus.data) === null || _l === void 0 ? void 0 : _l.backends) !== null && _m !== void 0 ? _m : []).map(b => {
+                            ((_p = (_o = semStatus.data) === null || _o === void 0 ? void 0 : _o.backends) !== null && _p !== void 0 ? _p : []).map(b => {
                                 var _a, _b;
                                 return (React.createElement("span", { key: b.language, className: "wonder-sem-backend", "data-sem-backend-lang": b.language, "data-sem-backend-state": b.state, title: (_b = (_a = b.detail) !== null && _a !== void 0 ? _a : b.command) !== null && _b !== void 0 ? _b : b.state },
                                     b.language,
@@ -1611,8 +1971,8 @@ const WonderGraphPanel = ({ widget, root, roots, onSelectRoot, panelApiRef, reve
                     gitState.availability && !gitState.availability.available && (React.createElement("p", { className: "wonder-muted wonder-small" },
                         "Git unavailable",
                         gitState.availability.reason ? ` — ${gitState.availability.reason}` : '.')),
-                    ((_o = gitState.availability) === null || _o === void 0 ? void 0 : _o.available) && gitStatus && (React.createElement("div", null,
-                        React.createElement("p", { className: "wonder-muted wonder-small" }, (_p = gitStatus.branch) !== null && _p !== void 0 ? _p : (gitStatus.detachedHead ? 'detached HEAD' : 'no branch'),
+                    ((_q = gitState.availability) === null || _q === void 0 ? void 0 : _q.available) && gitStatus && (React.createElement("div", null,
+                        React.createElement("p", { className: "wonder-muted wonder-small" }, (_r = gitStatus.branch) !== null && _r !== void 0 ? _r : (gitStatus.detachedHead ? 'detached HEAD' : 'no branch'),
                             gitStatus.headCommit ? ` · ${gitStatus.headCommit.slice(0, 7)}` : '',
                             ' · ',
                             gitStatus.dirty

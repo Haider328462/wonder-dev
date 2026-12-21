@@ -26,7 +26,8 @@ Electron main ── Theia backend (Node) ── WonderBackendService ── std
   canonical root — daemon lifecycle, restart backoff (5 consecutive failures), 15 s idle
   stop, 500-entry log ring, notification fan-out. `wonder-daemon-client.ts` spawns
   `wonder-daemon` (resolved from `WONDER_DAEMON_PATH`, bundled `resources/bin/`, or the
-  cargo target dir in development).
+  cargo target dir in development). `wonder-update-service.ts` implements release checks,
+  download/verification, staging and the restart helper.
 - **Frontend** (`src/browser/`): `wonder-contribution.ts` attaches/detaches an engine
   session for **every** workspace root and tracks per-root status for the status bar.
   `wonder-graph-widget.tsx` (main-area canvas graph) and `wonder-sidebar-widget.tsx`
@@ -122,6 +123,84 @@ Run the AppImage on machines without FUSE:
 
 Verified: the AppImage starts standalone, spawns its bundled daemon (one per workspace
 root), and passes the e2e smoke test.
+
+## Application updates
+
+The desktop app checks GitHub Releases for a newer version, offers a one-click **Update**
+in a notification and status-bar item, then downloads, verifies, installs and restarts
+itself.
+
+- **Version**: keep `version` in the root `package.json`, `applications/electron/package.json`
+  and `theia-extensions/wonder-dev/package.json` in sync with `WONDER_APP_VERSION` in
+  `src/common/wonder-protocol.ts` (the backend reports it to the daemon as `clientVersion`).
+- **Manifest**: `https://github.com/Haider328462/wonder-dev/releases/latest/download/latest.json`
+  (override with `WONDER_UPDATE_MANIFEST_URL`, e.g. for local testing). Shape:
+
+  ```json
+  {
+    "version": "0.3.0",
+    "publishedAt": "2026-12-21T19:58:59.674Z",
+    "releaseUrl": "https://github.com/Haider328462/wonder-dev/releases/tag/v0.3.0",
+    "releaseNotes": "…",
+    "assets": {
+      "linux-x64": {
+        "name": "Wonder-Dev-0.3.0-x86_64.AppImage",
+        "url": "https://github.com/Haider328462/wonder-dev/releases/download/v0.3.0/Wonder-Dev-0.3.0-x86_64.AppImage",
+        "sha256": "<hex sha256>",
+        "size": 238453715
+      }
+    }
+  }
+  ```
+
+- **Check**: the frontend runs `updateCheck` 4 s after startup and every 6 hours, and via
+  **Wonder: Check for Updates** (View menu). It shows a sticky notification
+  `Wonder Dev X is available (you have Y).` with **Update** / **Later**, plus status-bar
+  item `wonder.update` (`$(cloud-download) Update X`).
+- **Install** (`updateInstall`, IDE-only RPC — not part of the Rust daemon protocol):
+  downloads the AppImage asset, verifies its SHA-256 and size, then:
+  - **AppImage install** (`APPIMAGE` env set): copies the download next to the current
+    AppImage, then the restart helper replaces it and relaunches.
+  - **Unpacked install** (`~/Applications/Wonder-Dev` with `resources/app.asar` and the
+    `wonder-dev` launcher): extracts the AppImage with `--appimage-extract` into a sibling
+    staging directory, swaps it into place (keeping the previous directory as
+    `Wonder-Dev.bak.<timestamp>`, pruning to two backups), and relaunches.
+  - **Dev builds**: checks still work but `canInstall` is false and the notification opens
+    the release page.
+- **Restart helper**: `~/.cache/wonder-dev/restart-<ts>.sh`, logging to
+  `~/.cache/wonder-dev/update.log`. It is double-forked through `setsid` so it is
+  reparented to init — Theia's backend graceful shutdown terminates every descendant of
+  the backend process tree, which would otherwise kill a direct child. It asks the
+  Electron main and backend processes to quit, waits for them, swaps the files, and
+  relaunches with the original arguments recorded by `LaunchStateContribution` in
+  `~/.cache/wonder-dev/launch.json` (Electron rewrites `/proc/<pid>/cmdline` into one
+  string, losing argument boundaries).
+- **Progress**: backend pushes `onUpdateProgress` notifications (`checking`, `downloading`,
+  `verifying`, `extracting`, `installing`, `restarting`, `done`, `error`); the status bar
+  shows download percentage.
+
+### Publishing a release
+
+```sh
+# 1. bump version in the three package.json files + WONDER_APP_VERSION
+# 2. build engine, extension, bundles and package (see Building / Packaging)
+cd applications/electron
+../../node_modules/.bin/theia build --app-target="electron"
+rm -rf dist && ../../node_modules/.bin/electron-builder -c.mac.identity=null --publish never
+node scripts/write-update-manifest.js \
+    --version 0.3.0 \
+    --appimage dist/Wonder-Dev-0.3.0-x86_64.AppImage \
+    --output dist/latest.json \
+    --repo Haider328462/wonder-dev --tag v0.3.0 \
+    --notes "What changed"
+# 3. create the GitHub release and attach both assets
+gh release create v0.3.0 dist/Wonder-Dev-0.3.0-x86_64.AppImage dist/latest.json \
+    -R Haider328462/wonder-dev --title "Wonder Dev 0.3.0" --notes "…"
+```
+
+Test locally before publishing: write a manifest with the next version pointing at
+`http://127.0.0.1:<port>/…`, serve the directory, and launch the installed app with
+`WONDER_UPDATE_MANIFEST_URL=http://127.0.0.1:<port>/latest.json`.
 
 ## Code intelligence (0.3.0)
 

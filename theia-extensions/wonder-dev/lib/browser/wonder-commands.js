@@ -74,5 +74,15 @@ export var WonderCommands;
         category: 'Wonder',
         label: 'Open Git/GitHub Accounts'
     };
+    WonderCommands.CHECK_FOR_UPDATES = {
+        id: 'wonder.checkForUpdates',
+        category: 'Wonder',
+        label: 'Check for Updates'
+    };
+    WonderCommands.INSTALL_UPDATE = {
+        id: 'wonder.installUpdate',
+        category: 'Wonder',
+        label: 'Install Update and Restart'
+    };
 })(WonderCommands || (WonderCommands = {}));
 //# sourceMappingURL=wonder-commands.js.map

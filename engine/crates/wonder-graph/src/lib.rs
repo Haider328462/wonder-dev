@@ -12,10 +12,11 @@ pub const SEARCH_HITS: usize = 193;
 /// Mixed into presentation seeds so they stay stable across runs.
 pub const LAYOUT_SEED: u32 = 32008;
 /// Children shown per folder before the rest are aggregated.
-pub const MAX_CHILDREN_VIEW: usize = 300;
-/// Global cap on real nodes returned by one view, independent of depth. Prevents a deep view of
-/// a wide project from producing an unbounded response. Callers may pass a lower cap.
-pub const VIEW_NODE_BUDGET: usize = 5000;
+pub const MAX_CHILDREN_VIEW: usize = 2000;
+/// Global safety cap on real nodes returned by one view, independent of depth. It is high enough
+/// that normal projects are shown in full (the IDE defaults to depth 0 = all depths); it only
+/// protects the framed JSON-RPC channel from an unbounded response. Callers may pass a lower cap.
+pub const VIEW_NODE_BUDGET: usize = 25_000;
 
 #[derive(Debug, Clone)]
 pub struct Entry {
@@ -360,6 +361,7 @@ impl Graph {
 
     /// Computed folder map: `focus` as root, descendants to `depth`. Wide folders are aggregated.
     /// A global budget (`VIEW_NODE_BUDGET`) also bounds the total number of real nodes returned.
+    /// Pass `usize::MAX` (the service maps RPC depth 0 to this) for no depth limit at all.
     pub fn view(&self, focus_rel: &str, depth: usize, show_hidden: bool) -> Option<View> {
         self.view_with_budget(focus_rel, depth, show_hidden, VIEW_NODE_BUDGET)
     }
@@ -543,11 +545,31 @@ mod tests {
     #[test]
     fn wide_folders_are_aggregated() {
         let mut g = Graph::new("p");
-        let es: Vec<Entry> = (0..450).map(|i| e(&format!("f{i}.txt"), NodeKind::File, 1, 1, 100 + i)).collect();
+        let count = MAX_CHILDREN_VIEW + 200;
+        let es: Vec<Entry> = (0..count).map(|i| e(&format!("f{i}.txt"), NodeKind::File, 1, 1, 100 + i as u64)).collect();
         g.reconcile(Scope::Full, es);
         let v = g.view("", 1, true).unwrap();
         assert_eq!(v.nodes.len(), 1 + MAX_CHILDREN_VIEW + 1);
         assert!(v.nodes.iter().any(|n| n.kind == NodeKind::Virtual));
+    }
+
+    #[test]
+    fn unlimited_depth_returns_deep_chains() {
+        let mut g = Graph::new("p");
+        let mut entries = Vec::new();
+        let mut rel = String::new();
+        for i in 0..90 {
+            rel.push_str(&format!("d{i}"));
+            entries.push(e(&rel, NodeKind::Directory, 0, 1, 100 + i as u64));
+            rel.push('/');
+        }
+        entries.push(e(&format!("{rel}leaf.ts"), NodeKind::File, 1, 1, 999));
+        g.reconcile(Scope::Full, entries);
+        let limited = g.view("", 64, true).unwrap();
+        assert!(!limited.nodes.iter().any(|n| n.rel_path.ends_with("leaf.ts")));
+        let all = g.view("", usize::MAX, true).unwrap();
+        assert!(all.nodes.iter().any(|n| n.rel_path.ends_with("leaf.ts")));
+        assert!(!all.truncated);
     }
 
     #[test]
