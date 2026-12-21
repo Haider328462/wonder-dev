@@ -124,6 +124,9 @@ export class WonderRpcSession {
     accountsSwitch(root, request) {
         return this.service.accountsSwitch(root, this.client, request);
     }
+    accountsStatus(root) {
+        return this.service.accountsStatus(root, this.client);
+    }
     restartEngine(root) {
         return this.service.restartEngine(root, this.client);
     }

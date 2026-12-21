@@ -43,6 +43,7 @@ import {
     AccountSetDefaultRequest,
     AccountSwitchRequest,
     AccountSwitchResult,
+    AccountRepoStatus,
     AccountListResult,
     NodeResultDto,
     PreviewDto,
@@ -89,6 +90,14 @@ export class WonderClientService {
 
     protected readonly onConnectionLostEmitter = new Emitter<void>();
     readonly onConnectionLost: Event<void> = this.onConnectionLostEmitter.event;
+
+    protected readonly onAccountsChangedEmitter = new Emitter<void>();
+    /** Fired by the Accounts panel after a switch/default change so the status bar can refresh. */
+    readonly onAccountsChanged: Event<void> = this.onAccountsChangedEmitter.event;
+
+    fireAccountsChanged(): void {
+        this.onAccountsChangedEmitter.fire();
+    }
 
     constructor(@inject(RemoteConnectionProvider) protected readonly connectionProvider: ServiceConnectionProvider) { }
 
@@ -287,6 +296,10 @@ export class WonderClientService {
 
     accountsSwitch(root: string, request: AccountSwitchRequest): Promise<AccountSwitchResult> {
         return this.invoke('accounts switch', proxy => proxy.accountsSwitch(root, request), 30_000);
+    }
+
+    accountsStatus(root: string): Promise<AccountRepoStatus> {
+        return this.invoke('accounts status', proxy => proxy.accountsStatus(root), 15_000);
     }
 
     semanticStatus(root: string): Promise<SemanticStatusDto> {

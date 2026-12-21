@@ -24,6 +24,9 @@ import { fromErrorPayload, WonderError, WonderErrorCodes, WONDER_RPC_PATH } from
  * the workbench RPC channel (no HTTP, no ports) and re-emits engine push notifications.
  */
 let WonderClientService = class WonderClientService {
+    fireAccountsChanged() {
+        this.onAccountsChangedEmitter.fire();
+    }
     constructor(connectionProvider) {
         this.connectionProvider = connectionProvider;
         this.onStatusChangedEmitter = new Emitter();
@@ -38,6 +41,9 @@ let WonderClientService = class WonderClientService {
         this.onEngineState = this.onEngineStateEmitter.event;
         this.onConnectionLostEmitter = new Emitter();
         this.onConnectionLost = this.onConnectionLostEmitter.event;
+        this.onAccountsChangedEmitter = new Emitter();
+        /** Fired by the Accounts panel after a switch/default change so the status bar can refresh. */
+        this.onAccountsChanged = this.onAccountsChangedEmitter.event;
     }
     getProxy() {
         if (!this.proxy) {
@@ -190,6 +196,9 @@ let WonderClientService = class WonderClientService {
     }
     accountsSwitch(root, request) {
         return this.invoke('accounts switch', proxy => proxy.accountsSwitch(root, request), 30000);
+    }
+    accountsStatus(root) {
+        return this.invoke('accounts status', proxy => proxy.accountsStatus(root), 15000);
     }
     semanticStatus(root) {
         return this.invoke('semantic status', proxy => proxy.semanticStatus(root), 20000);

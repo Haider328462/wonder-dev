@@ -46,6 +46,36 @@ count with a per-root tooltip. Removing a root detaches and stops its engine; ad
 attaches it. Roots are matched by canonical path, so symlinked duplicates collapse to one
 session.
 
+## Accounts (multi-account Git/GitHub switcher)
+
+The Accounts panel (sidebar) and the status bar item `GitHub: <account>` keep the commit
+identity and the push identity aligned. Stored accounts live in
+`~/.config/wonder-dev/accounts.json` and hold only name, git name/email, an optional GitHub
+username and the default flag — no tokens. `gh` keeps credentials in its own keyring.
+
+**Switch** defaults to changing this project and the GitHub login:
+
+- writes `user.name`/`user.email` to the repo's `.git/config` (`applyGitLocal`, default
+  true); `applyGitGlobal` (default false) also updates `~/.gitconfig`.
+- runs `gh auth status --hostname github.com`, then
+  `gh auth switch --hostname github.com --user <githubUsername>` when that account is
+  signed in (`applyGithubLogin`, default true). If it is not signed in the switch still
+  succeeds with a warning, and the panel shows a **Sign in** button that opens a terminal
+  running `gh auth login --hostname github.com --git-protocol https --web`.
+- optional `applyRepoCredentials` (default false) writes a repo-local
+  `credential.https://github.com.helper` reading `gh auth token -u <user>`, so this
+  project pushes as the account even if another `gh` login is active (`gh pr` commands
+  still use the active `gh` account).
+- **Set default** also applies the account (sets default, then switches).
+
+**Status**: `accounts.status` reports the repo's commit name/email, the active `gh` login,
+and the account the repo pushes as (repo-local helper when present, else the active `gh`
+account). When the stored account matching the commit email is a different GitHub user
+than the push account, the status bar item and the panel turn amber
+(`Commits as X, pushes as Y`).
+
+Wonder Dev stores no GitHub tokens itself and there is no remote-rewriting option.
+
 ## Building
 
 Prereqs: Node.js 24 (the snap `yarn` runs lifecycle scripts under an old Node — invoke

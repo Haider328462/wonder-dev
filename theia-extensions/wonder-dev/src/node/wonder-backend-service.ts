@@ -761,6 +761,10 @@ export class WonderBackendService implements BackendApplicationContribution {
         return this.call(root, client, 'accounts.switch', request);
     }
 
+    async accountsStatus(root: string, client: WonderFrontendClient): Promise<WonderResult<import('../common/wonder-protocol.js').AccountRepoStatus>> {
+        return this.call(root, client, 'accounts.status', { workspaceRoot: root });
+    }
+
     async semanticStatus(root: string, client: WonderFrontendClient): Promise<WonderResult<import('../common/wonder-protocol.js').SemanticStatusDto>> {
         return this.call(root, client, 'semantic.status', {});
     }

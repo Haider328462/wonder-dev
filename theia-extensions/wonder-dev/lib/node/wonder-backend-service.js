@@ -672,6 +672,9 @@ let WonderBackendService = class WonderBackendService {
     async accountsSwitch(root, client, request) {
         return this.call(root, client, 'accounts.switch', request);
     }
+    async accountsStatus(root, client) {
+        return this.call(root, client, 'accounts.status', { workspaceRoot: root });
+    }
     async semanticStatus(root, client) {
         return this.call(root, client, 'semantic.status', {});
     }

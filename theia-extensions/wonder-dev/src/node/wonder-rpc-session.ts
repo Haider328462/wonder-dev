@@ -35,6 +35,7 @@ import {
     AccountSetDefaultRequest,
     AccountSwitchRequest,
     AccountSwitchResult,
+    AccountRepoStatus,
     AccountListResult,
     NodeResultDto,
     PreviewDto,
@@ -205,6 +206,10 @@ export class WonderRpcSession {
 
     accountsSwitch(root: string, request: AccountSwitchRequest): Promise<WonderResult<AccountSwitchResult>> {
         return this.service.accountsSwitch(root, this.client, request);
+    }
+
+    accountsStatus(root: string): Promise<WonderResult<AccountRepoStatus>> {
+        return this.service.accountsStatus(root, this.client);
     }
 
     restartEngine(root: string): Promise<WonderResult<StatusDto>> {

@@ -436,14 +436,16 @@ export interface AccountCreateRequest {
     gitName: string;
     gitEmail: string;
     githubUsername?: string | null;
-    githubToken?: string | null;
     isDefault?: boolean;
 }
 export interface AccountSwitchRequest {
     accountId: string;
     applyGitLocal?: boolean;
     applyGitGlobal?: boolean;
-    applyGithubRemote?: boolean;
+    /** Run `gh auth switch` so pushes and `gh pr` follow this GitHub account (on by default). */
+    applyGithubLogin?: boolean;
+    /** Write a repo-local credential helper so this project always pushes as the account. */
+    applyRepoCredentials?: boolean;
     workspaceRoot?: string | null;
 }
 export interface AccountSwitchResult {
@@ -451,7 +453,10 @@ export interface AccountSwitchResult {
     name: string;
     gitWrittenLocal: boolean;
     gitWrittenGlobal: boolean;
-    githubRemoteRewritten: boolean;
+    repoCredentialsWritten: boolean;
+    githubLoginSwitched: boolean;
+    githubActiveAccount: string | null;
+    githubNeedsSignin: string | null;
     warnings: string[];
 }
 export type AccountListResult = AccountDto[];
@@ -462,6 +467,24 @@ export interface AccountSetDefaultRequest {
     accountId: string;
 }
 export type AccountCurrentResult = AccountDto | null;
+/** Snapshot of the identity configuration for a workspace. */
+export interface AccountRepoStatus {
+    workspaceRoot: string;
+    commitName: string | null;
+    commitEmail: string | null;
+    ghAvailable: boolean;
+    ghActiveAccount: string | null;
+    ghSignedInAccounts: string[];
+    /** Account this repo pushes as from repo-local settings; null when it inherits gh. */
+    repoPushAccount: string | null;
+    /** Effective push account: repoPushAccount when set, else the active gh account. */
+    pushAccount: string | null;
+    /** GitHub username of the stored account whose email matches the commit email. */
+    expectedAccount: string | null;
+    /** True when commits are made as one GitHub account but pushes authenticate as another. */
+    mismatch: boolean;
+    warnings: string[];
+}
 export type UsageVia = 'sameFile' | 'import' | 'reexport' | 'namespace' | 'star' | 'glob';
 export interface SymbolUsageDto {
     file: string;
@@ -652,6 +675,7 @@ export interface WonderRpcServer {
         ok: boolean;
     }>>;
     accountsSwitch(root: string, request: AccountSwitchRequest): Promise<WonderResult<AccountSwitchResult>>;
+    accountsStatus(root: string): Promise<WonderResult<AccountRepoStatus>>;
     semanticStatus(root: string): Promise<WonderResult<SemanticStatusDto>>;
     semanticQuery(root: string, kind: SemanticQueryKind, path: string, line: number, name?: string): Promise<WonderResult<SemanticAnswerDto>>;
     resolutionDiagnostics(root: string): Promise<WonderResult<ResolutionDiagnosticsDto>>;

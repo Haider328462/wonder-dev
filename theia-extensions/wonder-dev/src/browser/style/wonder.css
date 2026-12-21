@@ -990,3 +990,79 @@
     text-align: center;
 }
 
+.wonder-accounts-status {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    padding: 6px 8px;
+    border: 1px solid var(--theia-widget-border);
+    border-radius: 4px;
+    background: var(--theia-widget-background);
+    font-size: 11px;
+}
+
+.wonder-accounts-status h4 {
+    margin: 0 0 2px 0;
+    font-size: 12px;
+    color: var(--theia-foreground);
+}
+
+.wonder-accounts-status-row {
+    display: flex;
+    gap: 6px;
+}
+
+.wonder-accounts-status-row span {
+    flex: 0 0 74px;
+    color: var(--theia-descriptionForeground);
+}
+
+.wonder-accounts-status-row strong {
+    flex: 1;
+    min-width: 0;
+    font-weight: 500;
+    color: var(--theia-foreground);
+    word-break: break-word;
+}
+
+.wonder-accounts-status--mismatch {
+    border-color: #cca700;
+    background: color-mix(in srgb, #cca700 12%, transparent);
+}
+
+.wonder-accounts-status-warning {
+    color: #cca700;
+    font-weight: 600;
+}
+
+.wonder-accounts-notice {
+    color: var(--theia-foreground);
+    background: color-mix(in srgb, var(--theia-focusBorder) 18%, transparent);
+    border: 1px solid var(--theia-focusBorder);
+    padding: 6px 8px;
+    border-radius: 3px;
+    font-size: 11px;
+}
+
+.wonder-accounts-signin {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+}
+
+.wonder-accounts-signin-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    padding: 4px 8px;
+    border: 1px solid #cca700;
+    border-radius: 3px;
+    font-size: 11px;
+    color: #cca700;
+}
+
+.wonder-accounts-btn--signin {
+    flex-shrink: 0;
+}
+

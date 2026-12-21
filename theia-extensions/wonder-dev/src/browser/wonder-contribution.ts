@@ -40,6 +40,7 @@ import { EditorManager } from '@theia/editor/lib/browser';
 import { FileDialogService } from '@theia/filesystem/lib/browser/file-dialog';
 import { FileService } from '@theia/filesystem/lib/browser/file-service';
 import {
+    AccountRepoStatus,
     EngineStateNotification,
     freshnessDisplay,
     InitOptions,
@@ -56,6 +57,8 @@ import { describeError, readWorkspaceRoots, relativeToRoot } from './wonder-ui-u
 export const WONDER_VIEW_CONTAINER_ID = 'wonder-container';
 export const WONDER_OUTPUT_CHANNEL = 'Wonder Engine';
 const WONDER_STATUS_BAR_ID = 'wonder.status';
+const WONDER_ACCOUNTS_STATUS_BAR_ID = 'wonder.accounts';
+const AMBER_STATUS_COLOR = 'var(--theia-statusBar-warningForeground, #cca700)';
 
 /**
  * Left-sidebar view contribution. The widget itself lives in the `wonder-container` view
@@ -216,18 +219,23 @@ export class WonderContribution implements FrontendApplicationContribution, Comm
                 void this.queueSync();
             }
         });
+        this.client.onAccountsChanged(() => {
+            void this.refreshAccountsStatusBar();
+        });
         this.workspaceService.onWorkspaceChanged(() => {
             void this.queueSync();
+            void this.refreshAccountsStatusBar();
         });
         this.workspaceService.onWorkspaceLocationChanged(() => {
             void this.queueSync();
+            void this.refreshAccountsStatusBar();
         });
 
         // Never await `reachedState('ready')` inside `onStart`: the state becomes ready only
         // after all `onStart` handlers finish. The sync chain awaits it itself before touching
         // the shell or opening the graph tab.
         this.updateStatusBar();
-        void this.queueSync();
+        void this.queueSync().then(() => this.refreshAccountsStatusBar());
     }
 
     onStop(): void {
@@ -568,6 +576,73 @@ export class WonderContribution implements FrontendApplicationContribution, Comm
         }
         try {
             void this.statusBar.setElement(WONDER_STATUS_BAR_ID, entry).catch(() => undefined);
+        } catch {
+            // Status bar updates are best-effort during shutdown.
+        }
+    }
+
+    /** Status bar item showing which GitHub identity this project commits and pushes as. */
+    protected async refreshAccountsStatusBar(): Promise<void> {
+        const roots = readWorkspaceRoots(this.workspaceService);
+        if (roots.length === 0) {
+            try {
+                await this.statusBar.removeElement(WONDER_ACCOUNTS_STATUS_BAR_ID);
+            } catch {
+                // Best effort during shutdown.
+            }
+            return;
+        }
+        const root = roots[0];
+        let status: AccountRepoStatus;
+        try {
+            status = await this.client.accountsStatus(root);
+        } catch {
+            // Engine not ready yet; the next attach/account event refreshes it.
+            return;
+        }
+        if (this.disposed) {
+            return;
+        }
+        const label = (name: string | null, email: string | null): string => {
+            if (name && email) {
+                return `${name} <${email}>`;
+            }
+            return email ?? name ?? 'not configured';
+        };
+        const push = status.pushAccount;
+        const tooltip = [
+            `Wonder Dev — accounts for ${root}`,
+            `Commits as: ${label(status.commitName, status.commitEmail)}`,
+            status.ghAvailable
+                ? `gh active account: ${status.ghActiveAccount ?? 'none'}${status.ghSignedInAccounts.length > 0 ? ` (signed in: ${status.ghSignedInAccounts.join(', ')})` : ''}`
+                : 'gh active account: gh CLI not available',
+            status.repoPushAccount
+                ? `This repo pushes as: ${status.repoPushAccount} (per-project credentials)`
+                : `This repo pushes as: ${push ?? 'unknown'} (gh active account)`,
+            ...status.warnings,
+            'Click to open Accounts.'
+        ].join('\n');
+        let entry: StatusBarEntry;
+        if (status.mismatch) {
+            entry = {
+                text: `$(warning) Commits as ${status.expectedAccount ?? label(status.commitName, status.commitEmail)}, pushes as ${push ?? 'unknown'}`,
+                alignment: StatusBarAlignment.LEFT,
+                priority: 99,
+                color: AMBER_STATUS_COLOR,
+                command: WonderCommands.OPEN_ACCOUNTS.id,
+                tooltip
+            };
+        } else {
+            entry = {
+                text: push ? `$(account) GitHub: ${push}` : '$(account) GitHub: none',
+                alignment: StatusBarAlignment.LEFT,
+                priority: 99,
+                command: WonderCommands.OPEN_ACCOUNTS.id,
+                tooltip
+            };
+        }
+        try {
+            await this.statusBar.setElement(WONDER_ACCOUNTS_STATUS_BAR_ID, entry);
         } catch {
             // Status bar updates are best-effort during shutdown.
         }

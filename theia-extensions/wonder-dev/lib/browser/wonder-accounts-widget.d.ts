@@ -8,21 +8,25 @@
  ********************************************************************************/
 import * as React from '@theia/core/shared/react';
 import { Message } from '@theia/core/shared/@lumino/messaging';
-import { ReactWidget } from '@theia/core/lib/browser';
+import { ApplicationShell, ReactWidget } from '@theia/core/lib/browser';
 import { CommandService } from '@theia/core/lib/common';
 import { WorkspaceService } from '@theia/workspace/lib/browser';
+import { TerminalService } from '@theia/terminal/lib/browser/base/terminal-service';
 import { WonderClientService } from './wonder-client-service.js';
 /**
  * Sidebar panel for switching between Git/GitHub accounts. Lists stored
- * accounts, lets the user add new ones, switch the active account (applying
- * git config and optionally rewriting the GitHub remote), and delete accounts.
+ * accounts, shows the identity this project commits and pushes as, lets the
+ * user add new ones, switch the active account (git config, gh login and
+ * optional per-project push credentials) and delete accounts.
  */
 export declare class WonderAccountsWidget extends ReactWidget {
     readonly client: WonderClientService;
     readonly workspaceService: WorkspaceService;
     readonly commandService: CommandService;
+    readonly shell: ApplicationShell;
+    readonly terminal: TerminalService;
     static readonly ID = "wonder-accounts";
-    constructor(client: WonderClientService, workspaceService: WorkspaceService, commandService: CommandService);
+    constructor(client: WonderClientService, workspaceService: WorkspaceService, commandService: CommandService, shell: ApplicationShell, terminal: TerminalService);
     protected render(): React.ReactNode;
     onAfterAttach(msg: Message): void;
 }

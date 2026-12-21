@@ -123,6 +123,7 @@ export declare class WonderBackendService implements BackendApplicationContribut
         ok: boolean;
     }>>;
     accountsSwitch(root: string, client: WonderFrontendClient, request: import('../common/wonder-protocol.js').AccountSwitchRequest): Promise<WonderResult<import('../common/wonder-protocol.js').AccountSwitchResult>>;
+    accountsStatus(root: string, client: WonderFrontendClient): Promise<WonderResult<import('../common/wonder-protocol.js').AccountRepoStatus>>;
     semanticStatus(root: string, client: WonderFrontendClient): Promise<WonderResult<import('../common/wonder-protocol.js').SemanticStatusDto>>;
     semanticQuery(root: string, client: WonderFrontendClient, kind: string, path: string, line: number, name?: string): Promise<WonderResult<import('../common/wonder-protocol.js').SemanticAnswerDto>>;
     resolutionDiagnostics(root: string, client: WonderFrontendClient): Promise<WonderResult<import('../common/wonder-protocol.js').ResolutionDiagnosticsDto>>;

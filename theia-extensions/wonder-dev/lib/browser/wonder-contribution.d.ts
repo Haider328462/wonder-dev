@@ -94,6 +94,8 @@ export declare class WonderContribution implements FrontendApplicationContributi
     protected maybeAutoOpenGraph(): Promise<void>;
     protected getOrOpenGraph(activate: boolean, toSide: boolean): Promise<WonderGraphWidget>;
     protected updateStatusBar(): void;
+    /** Status bar item showing which GitHub identity this project commits and pushes as. */
+    protected refreshAccountsStatusBar(): Promise<void>;
     /** One-line freshness summary per attached root (except `skip`), for the status-bar tooltip. */
     protected sessionSummaries(skip?: string): string[];
     protected openGraphCommand(): Promise<void>;
