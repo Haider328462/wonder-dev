@@ -1,7 +1,7 @@
 {
   "private": true,
   "name": "wonder-dev-ext",
-  "version": "0.3.0",
+  "version": "0.3.1",
   "description": "Wonder Dev IDE integration: native graph, Rust engine daemon client and product branding",
   "license": "MIT",
   "author": "Haider Afzaal Ghous",

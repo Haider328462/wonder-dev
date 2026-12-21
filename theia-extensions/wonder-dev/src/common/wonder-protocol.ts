@@ -18,7 +18,7 @@
 export const WONDER_RPC_PATH = '/services/wonder-engine';
 export const WONDER_PROTOCOL_VERSION = 1;
 export const WONDER_PRODUCT_NAME = 'Wonder Dev';
-export const WONDER_APP_VERSION = '0.3.0';
+export const WONDER_APP_VERSION = '0.3.1';
 export const WONDER_UPDATE_MANIFEST_URL = 'https://github.com/Haider328462/wonder-dev/releases/latest/download/latest.json';
 export const WONDER_RELEASES_URL = 'https://github.com/Haider328462/wonder-dev/releases/latest';
 

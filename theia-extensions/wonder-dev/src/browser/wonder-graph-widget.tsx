@@ -1118,6 +1118,7 @@ const WonderGraphPanel: React.FC<WonderGraphPanelProps> = ({
         const maxLabelWidth = radial ? 150 : 170;
         const hits: HitRect[] = [];
         if (radial) {
+            const radialLabels: Array<{ label: string; node: LayoutNode; selected: boolean; hovered: boolean; focused: boolean; r: number }> = [];
             for (const node of layout.nodes) {
                 const changed = node.kind === 'file' && changedFileRels.has(node.relPath);
                 const selected = node.id === selectedId;
@@ -1158,19 +1159,26 @@ const WonderGraphPanel: React.FC<WonderGraphPanelProps> = ({
                     }
                     label = `${label}…`;
                 }
-                const showLabel = layout.nodes.length <= 900 || camera.k >= 0.55 || selected || hovered || (focusSet?.has(node) ?? false);
-                if (showLabel) {
-                    ctx.textAlign = 'center';
-                    ctx.textBaseline = 'top';
-                    const ly = node.y + r + 4;
-                    ctx.lineWidth = 3 / camera.k;
-                    ctx.strokeStyle = dark ? 'rgba(18, 20, 26, 0.82)' : 'rgba(255, 255, 255, 0.85)';
-                    ctx.strokeText(label, node.x, ly);
-                    ctx.fillStyle = theme.ink;
-                    ctx.fillText(label, node.x, ly);
-                }
+                radialLabels.push({ label, node, selected, hovered, focused, r });
                 const hitR = r + 4;
                 hits.push({ x: node.x - hitR, y: node.y - hitR, w: hitR * 2, h: hitR * 2, node, cx: node.x, cy: node.y, r: hitR });
+            }
+            // Draw every radial label in a second pass (like Obsidian) so node
+            // circles never cover a neighbour's name. Labels stay visible at
+            // any zoom, dimming with their node during hover focus.
+            ctx.textAlign = 'center';
+            ctx.textBaseline = 'top';
+            for (const item of radialLabels) {
+                ctx.globalAlpha = item.focused ? 1 : 0.16;
+                ctx.font = item.selected || item.hovered
+                    ? '600 12px -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif'
+                    : '12px -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif';
+                const ly = item.node.y + item.r + 4;
+                ctx.lineWidth = 3 / camera.k;
+                ctx.strokeStyle = dark ? 'rgba(18, 20, 26, 0.82)' : 'rgba(255, 255, 255, 0.85)';
+                ctx.strokeText(item.label, item.node.x, ly);
+                ctx.fillStyle = theme.ink;
+                ctx.fillText(item.label, item.node.x, ly);
             }
             ctx.textAlign = 'left';
             ctx.textBaseline = 'middle';

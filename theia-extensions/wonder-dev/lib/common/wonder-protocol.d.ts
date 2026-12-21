@@ -16,7 +16,7 @@
 export declare const WONDER_RPC_PATH = "/services/wonder-engine";
 export declare const WONDER_PROTOCOL_VERSION = 1;
 export declare const WONDER_PRODUCT_NAME = "Wonder Dev";
-export declare const WONDER_APP_VERSION = "0.3.0";
+export declare const WONDER_APP_VERSION = "0.3.1";
 export declare const WONDER_UPDATE_MANIFEST_URL = "https://github.com/Haider328462/wonder-dev/releases/latest/download/latest.json";
 export declare const WONDER_RELEASES_URL = "https://github.com/Haider328462/wonder-dev/releases/latest";
 /** Stable application error codes used by the daemon (see `wonder-rpc`). */

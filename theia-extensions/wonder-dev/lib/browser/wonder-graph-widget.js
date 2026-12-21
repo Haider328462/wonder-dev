@@ -691,7 +691,7 @@ const WonderGraphPanel = ({ widget, root, roots, onSelectRoot, panelApiRef, reve
         viewRef.current = computeFitTransform(layout, layoutMode, size.w, size.h);
     }, [layout, layoutKey, layoutMode, size.w, size.h]);
     const draw = React.useCallback(() => {
-        var _a, _b, _c, _d, _e, _f, _g;
+        var _a, _b, _c, _d, _e, _f;
         const canvas = canvasRef.current;
         if (!canvas) {
             return;
@@ -859,6 +859,7 @@ const WonderGraphPanel = ({ widget, root, roots, onSelectRoot, panelApiRef, reve
         const maxLabelWidth = radial ? 150 : 170;
         const hits = [];
         if (radial) {
+            const radialLabels = [];
             for (const node of layout.nodes) {
                 const changed = node.kind === 'file' && changedFileRels.has(node.relPath);
                 const selected = node.id === selectedId;
@@ -901,19 +902,26 @@ const WonderGraphPanel = ({ widget, root, roots, onSelectRoot, panelApiRef, reve
                     }
                     label = `${label}…`;
                 }
-                const showLabel = layout.nodes.length <= 900 || camera.k >= 0.55 || selected || hovered || ((_e = focusSet === null || focusSet === void 0 ? void 0 : focusSet.has(node)) !== null && _e !== void 0 ? _e : false);
-                if (showLabel) {
-                    ctx.textAlign = 'center';
-                    ctx.textBaseline = 'top';
-                    const ly = node.y + r + 4;
-                    ctx.lineWidth = 3 / camera.k;
-                    ctx.strokeStyle = dark ? 'rgba(18, 20, 26, 0.82)' : 'rgba(255, 255, 255, 0.85)';
-                    ctx.strokeText(label, node.x, ly);
-                    ctx.fillStyle = theme.ink;
-                    ctx.fillText(label, node.x, ly);
-                }
+                radialLabels.push({ label, node, selected, hovered, focused, r });
                 const hitR = r + 4;
                 hits.push({ x: node.x - hitR, y: node.y - hitR, w: hitR * 2, h: hitR * 2, node, cx: node.x, cy: node.y, r: hitR });
+            }
+            // Draw every radial label in a second pass (like Obsidian) so node
+            // circles never cover a neighbour's name. Labels stay visible at
+            // any zoom, dimming with their node during hover focus.
+            ctx.textAlign = 'center';
+            ctx.textBaseline = 'top';
+            for (const item of radialLabels) {
+                ctx.globalAlpha = item.focused ? 1 : 0.16;
+                ctx.font = item.selected || item.hovered
+                    ? '600 12px -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif'
+                    : '12px -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif';
+                const ly = item.node.y + item.r + 4;
+                ctx.lineWidth = 3 / camera.k;
+                ctx.strokeStyle = dark ? 'rgba(18, 20, 26, 0.82)' : 'rgba(255, 255, 255, 0.85)';
+                ctx.strokeText(item.label, item.node.x, ly);
+                ctx.fillStyle = theme.ink;
+                ctx.fillText(item.label, item.node.x, ly);
             }
             ctx.textAlign = 'left';
             ctx.textBaseline = 'middle';
@@ -926,7 +934,7 @@ const WonderGraphPanel = ({ widget, root, roots, onSelectRoot, panelApiRef, reve
                 const changed = node.kind === 'file' && changedFileRels.has(node.relPath);
                 const selected = node.id === selectedId;
                 const hovered = node.id === hoveredId;
-                const focused = !hasFocus || ((_f = focusSet === null || focusSet === void 0 ? void 0 : focusSet.has(node)) !== null && _f !== void 0 ? _f : false) || ((_g = edgeEndpointIds === null || edgeEndpointIds === void 0 ? void 0 : edgeEndpointIds.has(node.id)) !== null && _g !== void 0 ? _g : false);
+                const focused = !hasFocus || ((_e = focusSet === null || focusSet === void 0 ? void 0 : focusSet.has(node)) !== null && _e !== void 0 ? _e : false) || ((_f = edgeEndpointIds === null || edgeEndpointIds === void 0 ? void 0 : edgeEndpointIds.has(node.id)) !== null && _f !== void 0 ? _f : false);
                 ctx.globalAlpha = focused ? 1 : 0.24;
                 let label = node.name || '/';
                 let textWidth = ctx.measureText(label).width;
