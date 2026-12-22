@@ -45,6 +45,13 @@ import {
     SemanticAnswerDto,
     SemanticQueryKind,
     SemanticStatusDto,
+    SigContextResultDto,
+    SigEvidenceReportDto,
+    SigImpactReportDto,
+    SigNodeDto,
+    SigOverviewDto,
+    SigPathResultDto,
+    SigTraversalResultDto,
     StatusDto,
     SymbolImpactDto,
     TreeDto,
@@ -160,6 +167,90 @@ export class WonderRpcSession {
 
     resolutionDiagnostics(root: string): Promise<WonderResult<ResolutionDiagnosticsDto>> {
         return this.service.resolutionDiagnostics(root, this.client);
+    }
+
+    sigOverview(root: string): Promise<WonderResult<SigOverviewDto>> {
+        return this.service.sigOverview(root, this.client);
+    }
+
+    sigFind(root: string, query: string, kind?: string, limit?: number): Promise<WonderResult<SigNodeDto[]>> {
+        return this.service.sigFind(root, this.client, query, kind, limit);
+    }
+
+    sigNode(root: string, reference: string): Promise<WonderResult<SigNodeDto>> {
+        return this.service.sigNode(root, this.client, reference);
+    }
+
+    sigContext(root: string, reference: string, hops?: number): Promise<WonderResult<SigContextResultDto>> {
+        return this.service.sigContext(root, this.client, reference, hops);
+    }
+
+    sigDependencies(root: string, reference: string, depth?: number, limit?: number, includeLowConfidence?: boolean): Promise<WonderResult<SigTraversalResultDto>> {
+        return this.service.sigDependencies(root, this.client, reference, depth, limit, includeLowConfidence);
+    }
+
+    sigReferences(root: string, reference: string, depth?: number, limit?: number, includeLowConfidence?: boolean): Promise<WonderResult<SigTraversalResultDto>> {
+        return this.service.sigReferences(root, this.client, reference, depth, limit, includeLowConfidence);
+    }
+
+    sigImpact(root: string, reference: string, direction?: string, depth?: number, limit?: number): Promise<WonderResult<SigImpactReportDto>> {
+        return this.service.sigImpact(root, this.client, reference, direction, depth, limit);
+    }
+
+    sigTrace(root: string, from: string, to: string, depth?: number): Promise<WonderResult<SigPathResultDto>> {
+        return this.service.sigTrace(root, this.client, from, to, depth);
+    }
+
+    sigFeature(root: string, reference: string, hops?: number): Promise<WonderResult<SigContextResultDto>> {
+        return this.service.sigFeature(root, this.client, reference, hops);
+    }
+
+    sigTests(root: string, reference: string, depth?: number, limit?: number): Promise<WonderResult<SigTraversalResultDto>> {
+        return this.service.sigTests(root, this.client, reference, depth, limit);
+    }
+
+    sigChanges(root: string, sinceGeneration?: number, limit?: number): Promise<WonderResult<unknown>> {
+        return this.service.sigChanges(root, this.client, sinceGeneration, limit);
+    }
+
+    sigVerify(root: string, commands?: unknown[]): Promise<WonderResult<unknown>> {
+        return this.service.sigVerify(root, this.client, commands);
+    }
+
+    sigUpdate(root: string): Promise<WonderResult<RescanDto>> {
+        return this.service.sigUpdate(root, this.client);
+    }
+
+    sigEvidence(root: string, reference: string): Promise<WonderResult<SigEvidenceReportDto>> {
+        return this.service.sigEvidence(root, this.client, reference);
+    }
+
+    sigRuntimeRecord(root: string, events: unknown[]): Promise<WonderResult<unknown>> {
+        return this.service.sigRuntimeRecord(root, this.client, events);
+    }
+
+    sigDeclareNode(root: string, request: unknown): Promise<WonderResult<string>> {
+        return this.service.sigDeclareNode(root, this.client, request);
+    }
+
+    sigDeclareEdge(root: string, request: unknown): Promise<WonderResult<boolean>> {
+        return this.service.sigDeclareEdge(root, this.client, request);
+    }
+
+    sigExport(root: string): Promise<WonderResult<unknown>> {
+        return this.service.sigExport(root, this.client);
+    }
+
+    sigCoverage(root: string): Promise<WonderResult<unknown>> {
+        return this.service.sigCoverage(root, this.client);
+    }
+
+    sigHistory(root: string, limit?: number): Promise<WonderResult<unknown>> {
+        return this.service.sigHistory(root, this.client, limit);
+    }
+
+    sigRuntimeDivergence(root: string): Promise<WonderResult<unknown>> {
+        return this.service.sigRuntimeDivergence(root, this.client);
     }
 
     gitAvailability(root: string): Promise<WonderResult<GitAvailabilityDto>> {

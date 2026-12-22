@@ -189,6 +189,11 @@ pub struct ImportSpec {
     /// `None` means external package or unresolved — never guessed.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub resolved: Option<String>,
+    /// True when this import sits inside a test scope (`#[cfg(test)]` module,
+    /// `#[test]` fn, or `.test.`/`.spec.` file). Used by the SIG to derive
+    /// `Tests` coverage edges. Syntactic heuristic, not a semantic guarantee.
+    #[serde(default)]
+    pub test_scope: bool,
 }
 
 /// One name binding introduced by an import/export-from statement.
@@ -230,6 +235,15 @@ pub struct SymbolItem {
     pub end_line: u32,
     /// True when the declaration is directly exported.
     pub exported: bool,
+    /// Qualified display name for nested items (`Type::method`,
+    /// `outer::inner`, `Class::method`). `None` for top-level declarations —
+    /// `name` is then already unambiguous.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub qualified: Option<String>,
+    /// True when the declaration sits inside a test scope (`#[cfg(test)]`
+    /// module, `#[test]` fn, or a test file). Syntactic heuristic.
+    #[serde(default)]
+    pub test_scope: bool,
 }
 
 /// A syntactic identifier occurrence that may refer to a symbol.
@@ -261,6 +275,10 @@ pub struct FileFacts {
     /// Identifier usages found in this file (declarations excluded).
     #[serde(skip_serializing_if = "Vec::is_empty")]
     pub references: Vec<RefItem>,
+    /// True when any facts vec hit `MAX_ITEMS_PER_FILE` and items were dropped.
+    /// Consumers must disclose partial extraction instead of implying absence.
+    #[serde(default)]
+    pub truncated: bool,
 }
 
 // ---------------------------------------------------------------------------
@@ -309,9 +327,11 @@ fn strip_quotes(s: &str) -> String {
     }
 }
 
-fn push_limited<T>(v: &mut Vec<T>, item: T) {
+fn push_limited<T>(v: &mut Vec<T>, item: T, truncated: &mut bool) {
     if v.len() < MAX_ITEMS_PER_FILE {
         v.push(item);
+    } else {
+        *truncated = true;
     }
 }
 
@@ -327,6 +347,7 @@ fn analyze_js(language: Language, src: &str) -> FileFacts {
     let bytes = src.as_bytes();
 
     // Top-level statements are direct named children of `program`.
+    // Imports/exports are only syntactically valid at top level (ESM).
     let mut cursor = root.walk();
     for stmt in root.named_children(&mut cursor) {
         match stmt.kind() {
@@ -344,25 +365,184 @@ fn analyze_js(language: Language, src: &str) -> FileFacts {
                                 bindings,
                                 line: line_of(stmt),
                                 resolved: None,
+                                test_scope: false,
                             },
+                            &mut facts.truncated,
                         );
                     }
                 }
             }
             "export_statement" => collect_export(stmt, bytes, &mut facts),
-            kind => {
-                if let Some(sym) = js_symbol(kind, stmt, bytes, false) {
-                    push_limited(&mut facts.symbols, sym);
-                }
-            }
+            _ => {}
         }
     }
+
+    // Recursive symbol extraction: class methods, nested functions, arrow
+    // functions bound to variables, object methods, fields — at any depth.
+    let mut scope: Vec<String> = Vec::new();
+    collect_js_symbols(root, &mut scope, false, bytes, &mut facts);
 
     // require() and import() can appear anywhere, not just top level.
     collect_dynamic_calls(root, bytes, &mut facts);
     // Identifier usages for symbol-level analysis.
     collect_js_references(root, bytes, &mut facts);
     facts
+}
+
+/// Symbol kinds handled by `js_symbol` (declaration forms with a `name` field).
+fn js_decl_kind(kind: &str) -> bool {
+    matches!(
+        kind,
+        "function_declaration"
+            | "generator_function_declaration"
+            | "class_declaration"
+            | "abstract_class_declaration"
+            | "interface_declaration"
+            | "type_alias_declaration"
+            | "enum_declaration"
+            | "internal_module"
+            | "module"
+            | "function_signature"
+            | "function_signature_declaration"
+    )
+}
+
+/// Name a node contributes to the qualified-name scope for its descendants.
+fn js_scope_name(node: tree_sitter::Node, src: &[u8]) -> Option<String> {
+    match node.kind() {
+        "class_declaration"
+        | "abstract_class_declaration"
+        | "class"
+        | "function_declaration"
+        | "generator_function_declaration"
+        | "function_expression"
+        | "generator_function_expression"
+        | "arrow_function"
+        | "method_definition"
+        | "method_signature"
+        | "abstract_method_signature"
+        | "interface_declaration"
+        | "type_alias_declaration"
+        | "enum_declaration"
+        | "internal_module"
+        | "module" => field_text(node, "name", src).map(|s| s.to_string()),
+        "variable_declarator" => {
+            let n = node.child_by_field_name("name")?;
+            (n.kind() == "identifier").then(|| text(n, src).to_string())
+        }
+        _ => None,
+    }
+}
+
+/// Extract a symbol from a `variable_declarator`: the bound identifier plus a
+/// kind inferred from the initializer (`const f = () => {}` → function,
+/// `const C = class {}` → class, otherwise variable).
+fn js_declarator_symbol(node: tree_sitter::Node, src: &[u8], exported: bool) -> Option<SymbolItem> {
+    let name_node = node.child_by_field_name("name")?;
+    if name_node.kind() != "identifier" {
+        return None; // destructuring patterns are not nameable symbols
+    }
+    let value = node.child_by_field_name("value");
+    let kind = match value.map(|v| v.kind()) {
+        Some("arrow_function") | Some("function_expression") | Some("generator_function_expression") => "function",
+        Some("class") => "class",
+        _ => "variable",
+    };
+    Some(SymbolItem {
+        name: text(name_node, src).to_string(),
+        kind: kind.into(),
+        line: line_of(node),
+        end_line: node.end_position().row as u32 + 1,
+        exported,
+        qualified: None,
+        test_scope: false,
+    })
+}
+
+/// Recursive symbol walk for the JS/TS family. `scope` holds the qualified-name
+/// prefix (`Class`, `outer_fn`, `obj`); `exported` is true inside an
+/// `export` declaration subtree.
+fn collect_js_symbols(
+    node: tree_sitter::Node,
+    scope: &mut Vec<String>,
+    exported: bool,
+    src: &[u8],
+    facts: &mut FileFacts,
+) {
+    let kind = node.kind();
+    let child_exported = exported || kind == "export_statement";
+
+    // --- emit a symbol for this node (qualified by the ENCLOSING scope) ---
+    let mut emitted = false;
+    if js_decl_kind(kind) {
+        if let Some(mut sym) = js_symbol(kind, node, src, child_exported) {
+            if !scope.is_empty() {
+                sym.qualified = Some(format!("{}::{}", scope.join("::"), sym.name));
+            }
+            push_limited(&mut facts.symbols, sym, &mut facts.truncated);
+            emitted = true;
+        }
+    }
+    if !emitted {
+        match kind {
+            "method_definition" | "method_signature" | "abstract_method_signature" => {
+                if let Some(name) = field_text(node, "name", src) {
+                    if !name.is_empty() {
+                        let sym = SymbolItem {
+                            name: name.to_string(),
+                            kind: "method".into(),
+                            line: line_of(node),
+                            end_line: node.end_position().row as u32 + 1,
+                            exported: child_exported,
+                            qualified: (!scope.is_empty())
+                                .then(|| format!("{}::{name}", scope.join("::"))),
+                            test_scope: false,
+                        };
+                        push_limited(&mut facts.symbols, sym, &mut facts.truncated);
+                    }
+                }
+            }
+            "variable_declarator" => {
+                if let Some(mut sym) = js_declarator_symbol(node, src, child_exported) {
+                    if !scope.is_empty() {
+                        sym.qualified = Some(format!("{}::{}", scope.join("::"), sym.name));
+                    }
+                    push_limited(&mut facts.symbols, sym, &mut facts.truncated);
+                }
+            }
+            "public_field_definition" | "field_definition" | "property_signature" => {
+                if let Some(name) = field_text(node, "name", src) {
+                    if !name.is_empty() {
+                        let sym = SymbolItem {
+                            name: name.to_string(),
+                            kind: "field".into(),
+                            line: line_of(node),
+                            end_line: node.end_position().row as u32 + 1,
+                            exported: child_exported,
+                            qualified: (!scope.is_empty())
+                                .then(|| format!("{}::{name}", scope.join("::"))),
+                            test_scope: false,
+                        };
+                        push_limited(&mut facts.symbols, sym, &mut facts.truncated);
+                    }
+                }
+            }
+            _ => {}
+        }
+    }
+
+    // --- descend with this node's name pushed onto the scope ---
+    let pushed = js_scope_name(node, src);
+    if let Some(n) = &pushed {
+        scope.push(n.clone());
+    }
+    let mut cursor = node.walk();
+    for child in node.named_children(&mut cursor) {
+        collect_js_symbols(child, scope, child_exported, src, facts);
+    }
+    if pushed.is_some() {
+        scope.pop();
+    }
 }
 
 /// Name bindings introduced by an import statement: default import, `* as ns`,
@@ -439,7 +619,9 @@ fn collect_export(stmt: tree_sitter::Node, src: &[u8], facts: &mut FileFacts) {
                     bindings: export_from_bindings(stmt, src),
                     line,
                     resolved: None,
+                    test_scope: false,
                 },
+                &mut facts.truncated,
             );
         }
         // `export * from 'mod'` has no clause; `export { a } from` does.
@@ -450,12 +632,15 @@ fn collect_export(stmt: tree_sitter::Node, src: &[u8], facts: &mut FileFacts) {
             push_limited(
                 &mut facts.exports,
                 ExportItem { name: "*".into(), kind: "star", local: None, line },
+                &mut facts.truncated,
             );
         }
     }
 
     // Local declaration: `export function f() {}`, `export const x = 1`,
     // `export default function ...`, `export interface I {}` etc.
+    // Symbol nodes themselves are emitted by the recursive `collect_js_symbols`
+    // pass; this function only records the export surface.
     let decl = stmt.child_by_field_name("declaration");
     // `default` is an anonymous keyword, not a named child — detect via text.
     let is_default = text(stmt, src).trim_start().starts_with("export default");
@@ -463,7 +648,6 @@ fn collect_export(stmt: tree_sitter::Node, src: &[u8], facts: &mut FileFacts) {
     if let Some(d) = decl {
         if let Some(sym) = js_symbol(d.kind(), d, src, true) {
             let name = sym.name.clone();
-            push_limited(&mut facts.symbols, sym);
             if !is_default {
                 push_limited(
                     &mut facts.exports,
@@ -473,6 +657,7 @@ fn collect_export(stmt: tree_sitter::Node, src: &[u8], facts: &mut FileFacts) {
                         local: None,
                         line,
                     },
+                    &mut facts.truncated,
                 );
             } else {
                 push_limited(
@@ -484,24 +669,16 @@ fn collect_export(stmt: tree_sitter::Node, src: &[u8], facts: &mut FileFacts) {
                         local: if name.is_empty() { None } else { Some(name) },
                         line,
                     },
+                    &mut facts.truncated,
                 );
             }
         } else if d.kind() == "lexical_declaration" {
             // `export const a = 1, b = 2`
-            for (name, end) in lexical_names(d, src) {
-                push_limited(
-                    &mut facts.symbols,
-                    SymbolItem {
-                        name: name.clone(),
-                        kind: "variable".into(),
-                        line,
-                        end_line: end,
-                        exported: true,
-                    },
-                );
+            for (name, _end) in lexical_names(d, src) {
                 push_limited(
                     &mut facts.exports,
                     ExportItem { name, kind: "declaration", local: None, line },
+                    &mut facts.truncated,
                 );
             }
         }
@@ -518,6 +695,7 @@ fn collect_export(stmt: tree_sitter::Node, src: &[u8], facts: &mut FileFacts) {
         push_limited(
             &mut facts.exports,
             ExportItem { name: "default".into(), kind: "default", local: None, line },
+            &mut facts.truncated,
         );
     }
 
@@ -555,6 +733,7 @@ fn collect_export(stmt: tree_sitter::Node, src: &[u8], facts: &mut FileFacts) {
                                 local,
                                 line,
                             },
+                            &mut facts.truncated,
                         );
                     }
                 }
@@ -573,6 +752,7 @@ fn collect_export(stmt: tree_sitter::Node, src: &[u8], facts: &mut FileFacts) {
                             local: None,
                             line,
                         },
+                        &mut facts.truncated,
                     );
                 }
             }
@@ -631,7 +811,7 @@ fn js_symbol(
     exported: bool,
 ) -> Option<SymbolItem> {
     let sym_kind = match kind {
-        "function_declaration" | "generator_function_declaration" => "function",
+        "function_declaration" | "generator_function_declaration" | "function_signature" | "function_signature_declaration" => "function",
         "class_declaration" | "abstract_class_declaration" => "class",
         "interface_declaration" => "interface",
         "type_alias_declaration" => "type",
@@ -659,6 +839,8 @@ fn js_symbol(
         line: line_of(node),
         end_line: node.end_position().row as u32 + 1,
         exported,
+        qualified: None,
+        test_scope: false,
     })
 }
 
@@ -728,7 +910,9 @@ fn collect_dynamic_calls(
                                     bindings: Vec::new(),
                                     line: line_of(node),
                                     resolved: None,
+                                    test_scope: false,
                                 },
+                                &mut facts.truncated,
                             );
                         }
                     }
@@ -746,6 +930,279 @@ fn collect_dynamic_calls(
 // Rust
 // ---------------------------------------------------------------------------
 
+/// Scope context for the recursive Rust item walk. `qual` accumulates the
+/// display names of enclosing modules, functions and type contexts so nested
+/// items get stable qualified names (`tests::SharedType::method`).
+#[derive(Clone)]
+struct RustScope {
+    /// Qualified-name segments (module names, fn names, impl self-types).
+    qual: Vec<String>,
+    /// True when the innermost enclosing scope is an impl/trait body — items
+    /// directly inside are methods/associated items, not free functions.
+    in_type: bool,
+    /// Inside a test scope (`#[cfg(test)]` module, `#[test]`-annotated item,
+    /// or a `tests`/`test` inline module).
+    test_scope: bool,
+}
+
+/// True when an attribute's text marks a test scope: `#[test]`,
+/// `#[tokio::test]`, `#[test_case]`, `#[cfg(test)]`, `#[cfg(all(test, ...))]`.
+/// In tree-sitter-rust, `attribute_item` nodes are SIBLINGS preceding the item
+/// they annotate — the parent walk folds them into the next child's scope.
+fn rust_attr_is_test(attr_text: &str) -> bool {
+    attr_text.contains("#[test") || attr_text.contains("::test") || attr_text.contains("(test")
+}
+
+/// `pub` / `pub(crate)` visibility modifier as a direct child.
+fn rust_is_pub(node: tree_sitter::Node) -> bool {
+    node.named_children(&mut node.walk())
+        .any(|n| n.kind() == "visibility_modifier")
+}
+
+/// Self type name for an `impl` block, generics stripped (`Foo<T>` → `Foo`).
+fn rust_impl_self_name(node: tree_sitter::Node, src: &[u8]) -> Option<String> {
+    let t = field_text(node, "type", src)?.trim();
+    let name = t.split('<').next().unwrap_or(t).trim();
+    if name.is_empty() {
+        None
+    } else {
+        Some(name.to_string())
+    }
+}
+
+/// Emit the `use`/`export-from` import specs for one `use_declaration`,
+/// preserving the old top-level behaviour (`pub use` → parallel re-export).
+fn emit_rust_use(node: tree_sitter::Node, test_scope: bool, src: &[u8], facts: &mut FileFacts) {
+    let spec = rust_use_spec(node, src);
+    if spec.is_empty() {
+        return;
+    }
+    let bindings = rust_use_bindings(node, src);
+    let is_pub = rust_is_pub(node);
+    push_limited(
+        &mut facts.imports,
+        ImportSpec {
+            spec: spec.clone(),
+            kind: "use",
+            names: bindings.iter().map(|b| b.local.clone()).collect(),
+            bindings: bindings.clone(),
+            line: line_of(node),
+            resolved: None,
+            test_scope,
+        },
+        &mut facts.truncated,
+    );
+    if is_pub {
+        push_limited(
+            &mut facts.imports,
+            ImportSpec {
+                spec,
+                kind: "export-from",
+                names: Vec::new(),
+                bindings,
+                line: line_of(node),
+                resolved: None,
+                test_scope,
+            },
+            &mut facts.truncated,
+        );
+    }
+}
+
+/// `mod foo;` (no body) declares a file module — a real dependency edge to
+/// `foo.rs` / `foo/mod.rs`. `#[path = "..."]` overrides the default location.
+fn emit_rust_mod_decl(node: tree_sitter::Node, src: &[u8], facts: &mut FileFacts) {
+    let name = field_text(node, "name", src).map(|n| n.to_string());
+    let spec = mod_path_attr(node, src)
+        .or_else(|| name.as_deref().map(|n| format!("self::{n}")));
+    let Some(spec) = spec.filter(|s| !s.is_empty()) else { return };
+    let local = name.unwrap_or_default();
+    push_limited(
+        &mut facts.imports,
+        ImportSpec {
+            spec,
+            kind: "mod",
+            names: if local.is_empty() { Vec::new() } else { vec![local.clone()] },
+            bindings: if local.is_empty() {
+                Vec::new()
+            } else {
+                vec![ImportBinding { local: local.clone(), kind: "namespace", imported: None }]
+            },
+            line: line_of(node),
+            resolved: None,
+            test_scope: false,
+        },
+        &mut facts.truncated,
+    );
+}
+
+/// Qualified path used in expression/type position (`wonder_core::now_ms()`,
+/// `crate::foo::bar`, `self::x::Y`). Emitted as a `path` import spec so the
+/// normal resolver can turn workspace-reachable paths into dependency edges;
+/// unresolvable paths are ignored downstream (they are not "local-looking").
+fn emit_rust_path_import(
+    node: tree_sitter::Node,
+    test_scope: bool,
+    src: &[u8],
+    facts: &mut FileFacts,
+    seen: &mut HashSet<String>,
+) {
+    let raw = text(node, src);
+    // Normalise whitespace around `::`; reject segments that are not plain
+    // identifiers (turbofish `::<T>`, literals, ...).
+    let spec = raw
+        .split("::")
+        .map(str::trim)
+        .collect::<Vec<_>>()
+        .join("::");
+    if spec.len() > 256 || spec.split("::").count() < 2 {
+        return;
+    }
+    let valid = spec
+        .split("::")
+        .all(|seg| !seg.is_empty() && seg.chars().all(|c| c.is_alphanumeric() || c == '_'));
+    if !valid || !seen.insert(spec.clone()) {
+        return;
+    }
+    push_limited(
+        &mut facts.imports,
+        ImportSpec {
+            spec,
+            kind: "path",
+            names: Vec::new(),
+            bindings: Vec::new(),
+            line: line_of(node),
+            resolved: None,
+            test_scope,
+        },
+        &mut facts.truncated,
+    );
+}
+
+/// Recursive item walk over the whole Rust syntax tree. Handles declarations
+/// at any depth: impl/trait methods, inline-module contents, nested functions,
+/// scoped `use`s, `mod foo;` declarations and qualified paths.
+fn walk_rust_items(
+    node: tree_sitter::Node,
+    scope: &RustScope,
+    src: &[u8],
+    facts: &mut FileFacts,
+    path_seen: &mut HashSet<String>,
+) {
+    let kind = node.kind();
+    match kind {
+        // `use` trees contain no items; returning early also prevents their
+        // inner paths from being double-counted as `path` imports.
+        "use_declaration" => {
+            emit_rust_use(node, scope.test_scope, src, facts);
+            return;
+        }
+        // Outermost node of a `::` chain only — inner segments would duplicate.
+        "scoped_identifier" | "scoped_type_identifier" => {
+            let pk = node.parent().map(|p| p.kind()).unwrap_or("");
+            if pk != "scoped_identifier" && pk != "scoped_type_identifier" {
+                emit_rust_path_import(node, scope.test_scope, src, facts, path_seen);
+            }
+            return;
+        }
+        // Macro bodies are token trees — items inside are not reliably
+        // attributable. Documented limitation, not silently parsed.
+        "macro_invocation" => return,
+        _ => {}
+    }
+
+    // --- symbol extraction for item nodes ---
+    if matches!(
+        kind,
+        "function_item"
+            | "function_signature_item"
+            | "struct_item"
+            | "enum_item"
+            | "trait_item"
+            | "type_item"
+            | "const_item"
+            | "static_item"
+            | "mod_item"
+            | "impl_item"
+    ) {
+        if let Some(mut sym) = rust_symbol(kind, node, src, rust_is_pub(node)) {
+            // Direct children of impl/trait bodies are methods/associated
+            // items rather than free functions.
+            if scope.in_type
+                && matches!(sym.kind.as_str(), "function" | "const" | "static")
+            {
+                if sym.kind == "function" {
+                    sym.kind = "method".into();
+                }
+            }
+            if !scope.qual.is_empty() {
+                sym.qualified = Some(format!("{}::{}", scope.qual.join("::"), sym.name));
+            }
+            sym.test_scope = scope.test_scope
+                || (kind == "mod_item" && matches!(sym.name.as_str(), "test" | "tests"));
+            push_limited(&mut facts.symbols, sym, &mut facts.truncated);
+        }
+    }
+
+    // --- child scope + recursion control ---
+    let mut child = scope.clone();
+    match kind {
+        "mod_item" => {
+            let has_body = node.child_by_field_name("body").is_some();
+            if !has_body {
+                emit_rust_mod_decl(node, src, facts);
+                return; // no body → nothing to recurse into
+            }
+            let name = field_text(node, "name", src).unwrap_or("").to_string();
+            child.qual.push(if name.is_empty() { "mod".into() } else { name });
+            child.in_type = false;
+            // `scope.test_scope` already includes a preceding `#[cfg(test)]`
+            // attribute (folded in by the parent loop); the module NAME
+            // `tests`/`test` is also a test scope by convention.
+            child.test_scope = scope.test_scope
+                || matches!(child.qual.last().map(String::as_str), Some("test") | Some("tests"));
+        }
+        "impl_item" => {
+            child.qual.push(rust_impl_self_name(node, src).unwrap_or_else(|| "impl".into()));
+            child.in_type = true;
+        }
+        "trait_item" => {
+            let name = field_text(node, "name", src).unwrap_or("").to_string();
+            child.qual.push(if name.is_empty() { "trait".into() } else { name });
+            child.in_type = true;
+        }
+        "function_item" | "function_signature_item" => {
+            let name = field_text(node, "name", src).unwrap_or("").to_string();
+            if !name.is_empty() {
+                child.qual.push(name);
+            }
+            child.in_type = false;
+            // `scope.test_scope` already includes a preceding `#[test]` attr.
+        }
+        _ => {}
+    }
+
+    // Attributes are siblings that precede the item they annotate; a pending
+    // test attribute applies to the next non-attribute child and everything
+    // inside it.
+    let mut pending_test = false;
+    let mut cursor = node.walk();
+    for c in node.named_children(&mut cursor) {
+        if c.kind() == "attribute_item" {
+            if rust_attr_is_test(text(c, src)) {
+                pending_test = true;
+            }
+            continue;
+        }
+        let mut cs = child.clone();
+        if pending_test {
+            cs.test_scope = true;
+            pending_test = false;
+        }
+        walk_rust_items(c, &cs, src, facts, path_seen);
+    }
+}
+
 fn analyze_rust(src: &str) -> FileFacts {
     let mut facts = FileFacts::default();
     let mut parser = parser_for(Language::Rust);
@@ -753,107 +1210,35 @@ fn analyze_rust(src: &str) -> FileFacts {
     let root = tree.root_node();
     let bytes = src.as_bytes();
 
-    let mut cursor = root.walk();
-    for stmt in root.named_children(&mut cursor) {
-        match stmt.kind() {
-            "use_declaration" => {
-                let spec = rust_use_spec(stmt, bytes);
-                if !spec.is_empty() {
-                    let bindings = rust_use_bindings(stmt, bytes);
-                    let is_pub = stmt
-                        .named_children(&mut stmt.walk())
-                        .any(|n| n.kind() == "visibility_modifier");
-                    push_limited(
-                        &mut facts.imports,
-                        ImportSpec {
-                            spec: spec.clone(),
-                            kind: "use",
-                            names: bindings.iter().map(|b| b.local.clone()).collect(),
-                            bindings: bindings.clone(),
-                            line: line_of(stmt),
-                            resolved: None,
-                        },
-                    );
-                    // `pub use` re-exports the names — record a parallel
-                    // export-from edge so usage resolution can follow them.
-                    if is_pub {
-                        push_limited(
-                            &mut facts.imports,
-                            ImportSpec {
-                                spec,
-                                kind: "export-from",
-                                names: Vec::new(),
-                                bindings,
-                                line: line_of(stmt),
-                                resolved: None,
-                            },
-                        );
-                    }
-                }
-            }
-            "macro_invocation" => {
-                // `mod foo;` is mod_item; skip macros.
-            }
-            "mod_item" => {
-                // `mod foo;` (no body) declares a file module — a real dependency
-                // edge to foo.rs / foo/mod.rs. `#[path = "..."]` overrides the
-                // default file location. `mod foo { }` is inline: symbol only.
-                let has_body = stmt.child_by_field_name("body").is_some();
-                if !has_body {
-                    let name = field_text(stmt, "name", bytes).map(|n| n.to_string());
-                    let spec = mod_path_attr(stmt, bytes)
-                        .or_else(|| name.as_deref().map(|n| format!("self::{n}")));
-                    let Some(spec) = spec.filter(|s| !s.is_empty()) else { continue };
-                    let local = name.unwrap_or_default();
-                    push_limited(
-                        &mut facts.imports,
-                        ImportSpec {
-                            spec,
-                            kind: "mod",
-                            names: if local.is_empty() { Vec::new() } else { vec![local.clone()] },
-                            bindings: if local.is_empty() {
-                                Vec::new()
-                            } else {
-                                vec![ImportBinding { local: local.clone(), kind: "namespace", imported: None }]
-                            },
-                            line: line_of(stmt),
-                            resolved: None,
-                        },
-                    );
-                }
-                if let Some(sym) = rust_symbol(stmt.kind(), stmt, bytes, false) {
-                    push_limited(&mut facts.symbols, sym);
-                }
-            }
-            kind => {
-                if let Some(sym) = rust_symbol(kind, stmt, bytes, false) {
-                    push_limited(&mut facts.symbols, sym);
-                }
-            }
-        }
-    }
-    // `pub` items are the crate's public surface — record them as exports and
-    // flag the symbol so find-usages can target them.
+    let scope = RustScope { qual: Vec::new(), in_type: false, test_scope: false };
+    let mut path_seen: HashSet<String> = HashSet::new();
+    walk_rust_items(root, &scope, bytes, &mut facts, &mut path_seen);
+
+    // `pub` items are the crate's public surface — record them as exports.
+    // Only top-level items are crate exports; the recursive walk above has
+    // already emitted every symbol (with `exported` set from `pub`).
     let mut cursor = root.walk();
     for stmt in root.named_children(&mut cursor) {
         if !matches!(stmt.kind(), "function_item" | "struct_item" | "enum_item" | "trait_item" | "type_item" | "const_item" | "static_item" | "mod_item") {
             continue;
         }
-        let is_pub = stmt
-            .named_children(&mut stmt.walk())
-            .any(|n| n.kind() == "visibility_modifier");
-        if !is_pub {
+        if !rust_is_pub(stmt) {
             continue;
         }
         if let Some(sym) = rust_symbol(stmt.kind(), stmt, bytes, true) {
             let name = sym.name.clone();
             let line = sym.line;
             let kind = if sym.kind == "module" { "module" } else { "declaration" };
-            // Replace the non-exported entry pushed above.
+            // Mark the matching symbol node exported (defensive — the walk
+            // already sets it, but keep parity with the old behaviour).
             if let Some(existing) = facts.symbols.iter_mut().find(|s| s.name == name && s.line == line) {
                 existing.exported = true;
             }
-            push_limited(&mut facts.exports, ExportItem { name, kind, local: None, line });
+            push_limited(
+                &mut facts.exports,
+                ExportItem { name, kind, local: None, line },
+                &mut facts.truncated,
+            );
         }
     }
     collect_rust_references(root, bytes, &mut facts);
@@ -971,6 +1356,8 @@ fn rust_symbol(
         line: line_of(node),
         end_line: node.end_position().row as u32 + 1,
         exported,
+        qualified: None,
+        test_scope: false,
     })
 }
 
@@ -1149,15 +1536,24 @@ pub fn resolve_rust_use(spec: &str, from_rel: &str, exists: &dyn Fn(&str) -> boo
     if segs.is_empty() {
         return None;
     }
+    // Nested qualifiers (`super::super::x`, `self::crate::y`) are not
+    // supported — bail rather than risk a wrong fallback edge.
+    if matches!(segs.first(), Some(&"super" | &"self" | &"crate")) {
+        return None;
+    }
 
     let roots: Vec<String> = match base {
         Base::CrateRoot => {
-            // Crate root is `src/` if it holds lib.rs/main.rs, else the dir of
-            // the current file's top module — approximate with "src" first.
-            let mut v = vec!["src".to_string()];
-            if !exists("src/lib.rs") && !exists("src/main.rs") {
-                v.push(String::new()); // crate root = workspace root
+            // Crate root candidates, most specific first: the `src` dir
+            // containing `from_rel` (handles `crates/<name>/src/…` layouts),
+            // then a top-level `src`, then the workspace root.
+            let mut v: Vec<String> = Vec::new();
+            if let Some(d) = crate_root_dir(from_rel) {
+                v.push(d);
             }
+            v.push("src".to_string());
+            v.push(String::new()); // crate root = workspace root
+            v.dedup();
             v
         }
         Base::Dir(d) => vec![d],
@@ -1177,8 +1573,39 @@ pub fn resolve_rust_use(spec: &str, from_rel: &str, exists: &dyn Fn(&str) -> boo
                 }
             }
         }
+        // Fallback: the last segment may name an item (fn/struct/const) inside
+        // the base module itself rather than a submodule — e.g. `use super::foo`
+        // or `use super::*` where `foo`/`*` lives in the parent module file.
+        // The module file for dir `root` is `{root}.rs` or `{root}/mod.rs`;
+        // `{root}/lib.rs`/`{root}/main.rs` covers crate-root dirs such as
+        // `crates/<name>/src`. For the workspace root it is `lib.rs`/`main.rs`.
+        let module_files: Vec<String> = if root.is_empty() {
+            vec!["lib.rs".to_string(), "main.rs".to_string()]
+        } else {
+            vec![
+                format!("{root}.rs"),
+                format!("{root}/mod.rs"),
+                format!("{root}/lib.rs"),
+                format!("{root}/main.rs"),
+            ]
+        };
+        for cand in module_files {
+            if exists(&cand) {
+                return Some(cand);
+            }
+        }
     }
     None
+}
+
+/// The `src` directory that acts as `from_rel`'s crate root, if detectable:
+/// `src/…` → `src`; `crates/<name>/src/…` → `crates/<name>/src`.
+fn crate_root_dir(from_rel: &str) -> Option<String> {
+    if from_rel.starts_with("src/") {
+        return Some("src".to_string());
+    }
+    let idx = from_rel.find("/src/")?;
+    Some(from_rel[..idx + 4].to_string())
 }
 
 /// Directory that `self::` inside `from_rel` refers to.
@@ -1259,6 +1686,25 @@ pub struct CodeIndex {
     backend: TreeSitterBackend,
 }
 
+/// Resolve one import specifier. Rust test-scope correction: `use super::…`
+/// inside a `#[cfg(test)]` module refers to the file's own module (the file
+/// itself or its child modules), not the parent module — so `self::`
+/// (own-module) semantics are tried first, then the literal spec.
+fn resolve_import_spec(
+    imp: &ImportSpec,
+    lang: Language,
+    resolve: &dyn Fn(&str) -> Option<String>,
+) -> Option<String> {
+    if lang == Language::Rust && imp.test_scope {
+        if let Some(rest) = imp.spec.strip_prefix("super::") {
+            if let Some(r) = resolve(&format!("self::{rest}")) {
+                return Some(r);
+            }
+        }
+    }
+    resolve(&imp.spec)
+}
+
 impl CodeIndex {
     /// Insert or replace facts for `rel`, recomputing its dependency edges.
     /// `resolve` maps a raw specifier to an optional workspace rel path.
@@ -1275,7 +1721,7 @@ impl CodeIndex {
         let mut resolved_imports = Vec::new();
         let mut facts = facts;
         for imp in &mut facts.imports {
-            imp.resolved = resolve(&imp.spec);
+            imp.resolved = resolve_import_spec(imp, lang, resolve);
             if let Some(r) = &imp.resolved {
                 if r != rel {
                     resolved_imports.push(r.clone());
@@ -1370,7 +1816,10 @@ impl CodeIndex {
             let mut any_import_changed = false;
             let mut new_targets: Vec<String> = Vec::new();
             for imp in &mut stored.facts.imports {
-                let resolved = resolve(&rel, lang, &imp.spec);
+                let resolved = {
+                    let r1 = |spec: &str| resolve(&rel, lang, spec);
+                    resolve_import_spec(imp, lang, &r1)
+                };
                 if imp.resolved != resolved {
                     imp.resolved = resolved;
                     any_import_changed = true;
@@ -1485,6 +1934,30 @@ impl CodeIndex {
     pub fn find_usages(&self, rel: &str, name: &str) -> Option<(Vec<SymbolUsage>, usize)> {
         let ui = self.usage_index.as_ref().expect("usage index refreshed by engine");
         ui.find_usages(rel, name)
+    }
+
+    /// Iterate stored files as (rel, facts, resolved_import_targets, lang).
+    /// Used by the SIG layer to refresh per-file dependency edges without
+    /// reparsing; `lang` lets consumers apply language-aware diagnostics.
+    pub fn iter_files(&self) -> impl Iterator<Item = (&str, &FileFacts, &[String], Language)> {
+        self.files
+            .iter()
+            .map(|(rel, s)| (rel.as_str(), &s.facts, s.resolved_imports.as_slice(), s.lang))
+    }
+
+    /// Materialise all resolved symbol usages as graph edges. Refreshes the
+    /// usage index first when dirty. Runs on the engine worker — O(refs).
+    pub fn resolved_usage_edges(&mut self) -> Vec<ResolvedUsageEdge> {
+        self.refresh_usage_index_if_dirty();
+        let Some(ui) = self.usage_index.as_ref() else {
+            return Vec::new();
+        };
+        let files: HashMap<String, FileFacts> = self
+            .files
+            .iter()
+            .map(|(r, s)| (r.clone(), s.facts.clone()))
+            .collect();
+        ui.resolved_edges(&files)
     }
 
     /// All resolved file→file edges, for the graph overlay. Capped at MAX_EDGES.
@@ -1811,6 +2284,34 @@ pub struct SymbolUsage {
     /// rather than a binding-resolved reference.
     pub estimated: bool,
 }
+
+/// A symbol-level usage edge resolved through the `UsageIndex`: "the symbol
+/// (or file) at `from` references `to_name` defined in `to_file` at `to_line`."
+/// This is the structural input the Software Intelligence Graph consumes.
+#[derive(Debug, Clone, PartialEq)]
+pub struct ResolvedUsageEdge {
+    /// File containing the reference.
+    pub from_file: String,
+    /// Top-level symbol enclosing the reference site (name, decl line), or
+    /// `None` when the reference sits at module top level.
+    pub from_symbol: Option<(String, u32)>,
+    /// Reference line (1-based).
+    pub line: u32,
+    /// Reference kind: `call` | `member` | `member-call` | `plain` | `type` | `path`.
+    pub ref_kind: &'static str,
+    /// Target file and symbol name.
+    pub to_file: String,
+    pub to_name: String,
+    /// Target definition line (0 when only an export alias is known).
+    pub to_line: u32,
+    /// `import` | `reexport` | `namespace` | `star` | `glob` | `sameFile`.
+    pub via: UsageVia,
+    /// Name-level guess rather than a binding-resolved match.
+    pub estimated: bool,
+}
+
+/// Cap on materialised usage edges per refresh.
+pub const MAX_USAGE_EDGES: usize = 100_000;
 
 #[derive(Debug, Clone)]
 struct BindingTarget {
@@ -2371,6 +2872,78 @@ impl UsageIndex {
             })
         })
     }
+
+    /// Materialise every resolved reference as a `ResolvedUsageEdge`.
+    ///
+    /// This is the graph-feed direction of `find_usages`: instead of asking
+    /// "who uses X", it emits "X's references point at Y" for every file.
+    /// Cost is O(total references × bindings per file); callers run it on the
+    /// engine worker after batched updates, never per keystroke.
+    /// `files` must contain the `FileFacts` (with resolved imports) for every
+    /// indexed file so enclosing-symbol attribution works.
+    pub fn resolved_edges(&self, files: &HashMap<String, FileFacts>) -> Vec<ResolvedUsageEdge> {
+        let mut out: Vec<ResolvedUsageEdge> = Vec::new();
+        let mut seen: HashSet<(String, Option<(String, u32)>, String, String, &'static str)> = HashSet::new();
+        let files_sorted: Vec<&String> = {
+            let mut v: Vec<&String> = self.refs.keys().collect();
+            v.sort();
+            v
+        };
+        for file in files_sorted {
+            let Some(refs) = self.refs.get(file) else { continue };
+            let facts = files.get(file);
+            for r in refs {
+                if out.len() >= MAX_USAGE_EDGES {
+                    return out;
+                }
+                let via_obj = r.via.as_deref().map(|v| {
+                    if r.kind == "path" {
+                        v.split("::").next().unwrap_or(v)
+                    } else {
+                        v
+                    }
+                });
+                for (tf, tn, via, est) in self.resolve_dependency(file, &r.name, via_obj) {
+                    // Only emit edges to names that are actually defined —
+                    // bindings can point at imports of non-existent symbols.
+                    let defined = self
+                        .defs
+                        .get(&tf)
+                        .map(|names| names.contains_key(&tn))
+                        .unwrap_or(false);
+                    if !defined {
+                        continue;
+                    }
+                    let from_symbol = facts.and_then(|f| symbol_at(f, r.line)).map(|s| (s.name, s.line));
+                    let (_, tline) = self
+                        .def_site(files, &tf, &tn)
+                        .unwrap_or_else(|| (tn.clone(), 0));
+                    let key = (
+                        file.clone(),
+                        from_symbol.clone(),
+                        tf.clone(),
+                        tn.clone(),
+                        r.kind,
+                    );
+                    if !seen.insert(key) {
+                        continue;
+                    }
+                    out.push(ResolvedUsageEdge {
+                        from_file: file.clone(),
+                        from_symbol,
+                        line: r.line,
+                        ref_kind: r.kind,
+                        to_file: tf,
+                        to_name: tn,
+                        to_line: tline,
+                        via,
+                        estimated: est,
+                    });
+                }
+            }
+        }
+        out
+    }
 }
 
 /// The top-level symbol whose declaration range contains `line` (1-based),
@@ -2886,7 +3459,12 @@ export default class App {}
         assert!(names.contains(&"Config"));
         assert!(names.contains(&"Service"));
         assert!(names.contains(&"App"));
-        assert!(!names.contains(&"local")); // non-exported lexical skipped
+        // Non-exported lexical declarations are symbols too (kind=variable,
+        // exported=false) — nested/variable coverage was extended in the
+        // SIG remediation; the old top-level-only extraction skipped them.
+        let local = f.symbols.iter().find(|s| s.name == "local").expect("const local should be a symbol");
+        assert_eq!(local.kind, "variable");
+        assert!(!local.exported);
         // exports
         let enames: Vec<&str> = f.exports.iter().map(|e| e.name.as_str()).collect();
         assert!(enames.contains(&"VERSION"));
@@ -3006,6 +3584,94 @@ mod inner;
     }
 
     #[test]
+    fn resolves_rust_local_item_fallback() {
+        // `use super::name` / `use super::*` where `name` is an item (not a
+        // submodule) of the parent module resolves to the parent module file.
+        let files = ["src/lib.rs", "src/foo.rs", "src/foo/bar.rs"];
+        let exists = |r: &str| files.contains(&r);
+        assert_eq!(
+            resolve_rust_use("super::helper_fn", "src/foo/bar.rs", &exists),
+            Some("src/foo.rs".into())
+        );
+        assert_eq!(
+            resolve_rust_use("super::*", "src/foo/bar.rs", &exists),
+            Some("src/foo.rs".into())
+        );
+        // `use crate::name` for a crate-root item → src/lib.rs.
+        assert_eq!(
+            resolve_rust_use("crate::free_fn", "src/foo/bar.rs", &exists),
+            Some("src/lib.rs".into())
+        );
+        // mod.rs parent module file is preferred second.
+        let files2 = ["src/lib.rs", "src/foo/mod.rs", "src/foo/bar.rs"];
+        let exists2 = |r: &str| files2.contains(&r);
+        assert_eq!(
+            resolve_rust_use("super::thing", "src/foo/bar.rs", &exists2),
+            Some("src/foo/mod.rs".into())
+        );
+        // Nested qualifiers are unsupported → None (no wrong fallback edge).
+        assert_eq!(
+            resolve_rust_use("super::super::x", "src/foo/bar.rs", &exists),
+            None
+        );
+        assert_eq!(
+            resolve_rust_use("self::crate::x", "src/foo.rs", &exists),
+            None
+        );
+        // Submodule resolution still wins over the item fallback.
+        let files3 = ["src/lib.rs", "src/foo.rs", "src/foo/baz.rs", "src/foo/bar.rs"];
+        let exists3 = |r: &str| files3.contains(&r);
+        assert_eq!(
+            resolve_rust_use("super::baz", "src/foo/bar.rs", &exists3),
+            Some("src/foo/baz.rs".into())
+        );
+        // `crate::` inside a `crates/<name>/src/…` layout resolves against that
+        // crate's own src dir, not a top-level `src`.
+        let files4 = [
+            "crates/w/sig/src/lib.rs",
+            "crates/w/sig/src/foo.rs",
+            "crates/other/src/lib.rs",
+        ];
+        let exists4 = |r: &str| files4.contains(&r);
+        assert_eq!(
+            resolve_rust_use("crate::foo", "crates/w/sig/src/lib.rs", &exists4),
+            Some("crates/w/sig/src/foo.rs".into())
+        );
+        // `self::*` in a crate root resolves to the crate root file itself.
+        assert_eq!(
+            resolve_rust_use("self::*", "crates/w/sig/src/lib.rs", &exists4),
+            Some("crates/w/sig/src/lib.rs".into())
+        );
+    }
+
+    #[test]
+    fn test_scope_super_use_prefers_own_module() {
+        // `use super::*` inside `#[cfg(test)] mod tests` imports the file's own
+        // items — own-module (`self::`) resolution must win over parent-module.
+        let exists = |r: &str| ["src/lib.rs", "src/foo.rs", "src/foo/bar.rs"].contains(&r);
+        let resolve = |spec: &str| resolve_rust_use(spec, "src/foo/bar.rs", &exists);
+        let mut imp = ImportSpec {
+            spec: "super::*".into(),
+            kind: "use",
+            names: vec![],
+            bindings: vec![],
+            line: 1,
+            resolved: None,
+            test_scope: true,
+        };
+        assert_eq!(
+            resolve_import_spec(&imp, Language::Rust, &resolve),
+            Some("src/foo/bar.rs".into())
+        );
+        // Non-test `super::` keeps parent-module semantics.
+        imp.test_scope = false;
+        assert_eq!(
+            resolve_import_spec(&imp, Language::Rust, &resolve),
+            Some("src/foo.rs".into())
+        );
+    }
+
+    #[test]
     fn resolves_rust_path_attribute() {
         // `#[path = "..."]` overrides the default module file location.
         let src = r#"#[path = "custom.rs"] mod foo;
@@ -3065,12 +3731,12 @@ mod inner;
         let resolve = |spec: &str| resolve_js_module(spec, "src/a.ts", &exists);
         let mut fa = FileFacts::default();
         fa.imports.push(ImportSpec {
-            spec: "./b".into(), kind: "import", names: vec![], bindings: vec![], line: 1, resolved: None,
+            spec: "./b".into(), kind: "import", names: vec![], bindings: vec![], line: 1, resolved: None, test_scope: false,
         });
         idx.upsert("src/a.ts", Language::TypeScript, fa, (1, 1), &resolve);
         let mut fb = FileFacts::default();
         fb.imports.push(ImportSpec {
-            spec: "./c".into(), kind: "import", names: vec![], bindings: vec![], line: 1, resolved: None,
+            spec: "./c".into(), kind: "import", names: vec![], bindings: vec![], line: 1, resolved: None, test_scope: false,
         });
         idx.upsert("src/b.ts", Language::TypeScript, fb, (1, 1), &|spec| resolve_js_module(spec, "src/b.ts", &exists));
         let info = idx.info("src/c.ts");
@@ -4176,5 +4842,161 @@ mod inner;
         assert_eq!(before, snapshot_index(&h.inc));
         assert_eq!(h.inc.full_usage_rebuilds, 2);
         h.checks += 1;
+    }
+
+    // ---- nested symbol extraction (SIG remediation stage 2) ----
+
+    #[test]
+    fn rust_extracts_impl_methods_trait_items_and_nested_fns() {
+        let src = r#"
+pub struct SharedType;
+impl SharedType {
+    pub fn new() -> Self { SharedType }
+    fn helper(&self) {}
+}
+trait Greeter {
+    fn greet(&self) -> &'static str;
+}
+impl Greeter for SharedType {
+    fn greet(&self) -> &'static str { "hi" }
+}
+fn outer() {
+    fn inner() -> i32 { 1 }
+    inner();
+}
+"#;
+        let f = analyze(Language::Rust, src);
+        let names: Vec<(&str, &str, Option<&str>)> = f
+            .symbols
+            .iter()
+            .map(|s| (s.name.as_str(), s.kind.as_str(), s.qualified.as_deref()))
+            .collect();
+        // impl methods
+        assert!(names.contains(&("new", "method", Some("SharedType::new"))));
+        assert!(names.contains(&("helper", "method", Some("SharedType::helper"))));
+        // trait signature + trait impl method
+        assert!(names.contains(&("greet", "method", Some("Greeter::greet"))));
+        assert!(names.contains(&("greet", "method", Some("SharedType::greet"))));
+        // nested fn
+        assert!(names.contains(&("inner", "function", Some("outer::inner"))));
+        assert!(names.contains(&("outer", "function", None)));
+    }
+
+    #[test]
+    fn rust_cfg_test_module_marks_symbols_and_imports() {
+        let src = r#"
+use crate::prod::thing;
+
+#[cfg(test)]
+mod tests {
+    use crate::prod::other;
+
+    #[test]
+    fn it_works() {
+        thing();
+        other();
+    }
+}
+
+#[test]
+fn standalone_test() {}
+"#;
+        let f = analyze(Language::Rust, src);
+        // The in-test `use` is flagged; the top-level one is not.
+        let test_import = f
+            .imports
+            .iter()
+            .find(|i| i.spec == "crate::prod::other")
+            .expect("inner use missing");
+        assert!(test_import.test_scope);
+        let prod_import = f
+            .imports
+            .iter()
+            .find(|i| i.spec == "crate::prod::thing")
+            .expect("outer use missing");
+        assert!(!prod_import.test_scope);
+        // Test-module symbols are flagged.
+        let it_works = f.symbols.iter().find(|s| s.name == "it_works").expect("test fn missing");
+        assert!(it_works.test_scope);
+        assert_eq!(it_works.qualified.as_deref(), Some("tests::it_works"));
+        let tests_mod = f.symbols.iter().find(|s| s.name == "tests").expect("mod missing");
+        assert_eq!(tests_mod.kind, "module");
+        assert!(tests_mod.test_scope);
+        // A bare `#[test]` fn at top level is also test-scoped (attribute is a
+        // preceding sibling in tree-sitter-rust).
+        let standalone = f.symbols.iter().find(|s| s.name == "standalone_test").expect("standalone missing");
+        assert!(standalone.test_scope);
+    }
+
+    #[test]
+    fn rust_qualified_paths_become_path_imports() {
+        let src = r#"
+fn f() {
+    let _ = other_crate::thing::do_thing();
+    let _ = crate::local::helper();
+    let _ = std::vec::Vec::<u8>::new();
+}
+"#;
+        let f = analyze(Language::Rust, src);
+        let path_specs: Vec<&str> = f
+            .imports
+            .iter()
+            .filter(|i| i.kind == "path")
+            .map(|i| i.spec.as_str())
+            .collect();
+        assert!(path_specs.contains(&"other_crate::thing::do_thing"));
+        assert!(path_specs.contains(&"crate::local::helper"));
+        // `use` declarations must not double-emit path specs: the use tree is
+        // skipped entirely, so `crate::a::b::C` appears only as a `use` import
+        // while the call-site path `crate::a::b::C::new` is a separate `path`.
+        let src2 = "use crate::a::b::C;\nfn f() { let _ = crate::a::b::C::new(); }\n";
+        let f2 = analyze(Language::Rust, src2);
+        let use_specs: Vec<&str> = f2.imports.iter().filter(|i| i.kind == "use").map(|i| i.spec.as_str()).collect();
+        assert_eq!(use_specs, vec!["crate::a::b::C"]);
+        let path_specs: Vec<&str> = f2.imports.iter().filter(|i| i.kind == "path").map(|i| i.spec.as_str()).collect();
+        assert_eq!(path_specs, vec!["crate::a::b::C::new"]);
+    }
+
+    #[test]
+    fn js_extracts_class_methods_nested_fns_and_arrows() {
+        let src = r#"
+export class Service {
+    constructor(private dep: Dep) {}
+    async run() { return this.dep.go(); }
+    static create() { return new Service(new Dep()); }
+}
+function outer() {
+    function inner() { return 1; }
+    return inner();
+}
+const handler = async (ev) => { return ev; };
+const obj = { method() { return 1; }, prop: 2 };
+export const api = { call() { return handler(); } };
+"#;
+        let f = analyze(Language::TypeScript, src);
+        let names: Vec<(&str, &str, Option<&str>)> = f
+            .symbols
+            .iter()
+            .map(|s| (s.name.as_str(), s.kind.as_str(), s.qualified.as_deref()))
+            .collect();
+        assert!(names.contains(&("run", "method", Some("Service::run"))));
+        assert!(names.contains(&("create", "method", Some("Service::create"))));
+        assert!(names.contains(&("inner", "function", Some("outer::inner"))));
+        assert!(names.contains(&("handler", "function", None)));
+        assert!(names.contains(&("method", "method", Some("obj::method"))));
+        assert!(names.contains(&("call", "method", Some("api::call"))));
+        assert!(names.contains(&("Service", "class", None)));
+        // exported class methods inherit the export context
+        let run = f.symbols.iter().find(|s| s.name == "run").unwrap();
+        assert!(run.exported);
+    }
+
+    #[test]
+    fn js_destructuring_and_plain_vars_do_not_crash() {
+        let src = "const { a, b } = obj;\nlet [x, y] = pair;\nconst n = 42;\n";
+        let f = analyze(Language::JavaScript, src);
+        let names: Vec<&str> = f.symbols.iter().map(|s| s.name.as_str()).collect();
+        assert!(names.contains(&"n"));
+        assert!(!names.contains(&"a") || f.symbols.iter().any(|s| s.name == "a" && s.kind == "variable"));
     }
 }

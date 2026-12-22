@@ -212,6 +212,69 @@ let WonderClientService = class WonderClientService {
     resolutionDiagnostics(root) {
         return this.invoke('resolution diagnostics', proxy => proxy.resolutionDiagnostics(root), 20000);
     }
+    sigOverview(root) {
+        return this.invoke('sig overview', proxy => proxy.sigOverview(root), 20000);
+    }
+    sigFind(root, query, kind, limit = 50) {
+        return this.invoke('sig find', proxy => proxy.sigFind(root, query, kind, limit), 20000);
+    }
+    sigNode(root, reference) {
+        return this.invoke('sig node', proxy => proxy.sigNode(root, reference), 20000);
+    }
+    sigContext(root, reference, hops = 2) {
+        return this.invoke('sig context', proxy => proxy.sigContext(root, reference, hops), 30000);
+    }
+    sigDependencies(root, reference, depth = 2, limit = 200, includeLowConfidence = true) {
+        return this.invoke('sig dependencies', proxy => proxy.sigDependencies(root, reference, depth, limit, includeLowConfidence), 30000);
+    }
+    sigReferences(root, reference, depth = 2, limit = 200, includeLowConfidence = true) {
+        return this.invoke('sig references', proxy => proxy.sigReferences(root, reference, depth, limit, includeLowConfidence), 30000);
+    }
+    sigImpact(root, reference, direction = 'dependents', depth = 2, limit = 200) {
+        return this.invoke('sig impact', proxy => proxy.sigImpact(root, reference, direction, depth, limit), 30000);
+    }
+    sigTrace(root, from, to, depth = 4) {
+        return this.invoke('sig trace', proxy => proxy.sigTrace(root, from, to, depth), 30000);
+    }
+    sigFeature(root, reference, hops = 2) {
+        return this.invoke('sig feature', proxy => proxy.sigFeature(root, reference, hops), 30000);
+    }
+    sigTests(root, reference, depth = 2, limit = 200) {
+        return this.invoke('sig tests', proxy => proxy.sigTests(root, reference, depth, limit), 30000);
+    }
+    sigChanges(root, sinceGeneration = 0, limit = 500) {
+        return this.invoke('sig changes', proxy => proxy.sigChanges(root, sinceGeneration, limit), 30000);
+    }
+    sigVerify(root, commands = []) {
+        return this.invoke('sig verify', proxy => proxy.sigVerify(root, commands), 10 * 60000);
+    }
+    sigUpdate(root) {
+        return this.invoke('sig update', proxy => proxy.sigUpdate(root), 20000);
+    }
+    sigEvidence(root, reference) {
+        return this.invoke('sig evidence', proxy => proxy.sigEvidence(root, reference), 30000);
+    }
+    sigRuntimeRecord(root, events) {
+        return this.invoke('sig runtime record', proxy => proxy.sigRuntimeRecord(root, events), 30000);
+    }
+    sigDeclareNode(root, request) {
+        return this.invoke('sig declare node', proxy => proxy.sigDeclareNode(root, request), 20000);
+    }
+    sigDeclareEdge(root, request) {
+        return this.invoke('sig declare edge', proxy => proxy.sigDeclareEdge(root, request), 20000);
+    }
+    sigExport(root) {
+        return this.invoke('sig export', proxy => proxy.sigExport(root), 90000);
+    }
+    sigCoverage(root) {
+        return this.invoke('sig coverage', proxy => proxy.sigCoverage(root), 15000);
+    }
+    sigHistory(root, limit = 200) {
+        return this.invoke('sig history', proxy => proxy.sigHistory(root, limit), 15000);
+    }
+    sigRuntimeDivergence(root) {
+        return this.invoke('sig runtime divergence', proxy => proxy.sigRuntimeDivergence(root), 15000);
+    }
     restartEngine(root) {
         return this.invoke('restart engine', proxy => proxy.restartEngine(root), 45000);
     }

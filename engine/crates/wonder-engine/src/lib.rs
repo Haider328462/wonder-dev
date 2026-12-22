@@ -11,10 +11,11 @@ use std::panic::{catch_unwind, AssertUnwindSafe};
 use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::mpsc::{self, RecvTimeoutError, SyncSender};
-use std::sync::{Arc, RwLock, RwLockReadGuard};
+use std::sync::{Arc, RwLock, RwLockReadGuard, RwLockWriteGuard};
 use std::time::Duration;
-use wonder_code::{self, CodeIndex, Language, ModuleResolver};
+use wonder_code::{self, CodeIndex, FileFacts, Language, ModuleResolver};
 use wonder_lsp::LspManager;
+use wonder_sig::{self, SigGraph};
 use wonder_core::*;
 use wonder_graph::{cache_file_for, Entry, Graph, Scope};
 use wonder_ignore::{Decision, IgnoreConfig, IgnoreEngine};
@@ -69,6 +70,10 @@ pub struct State {
     /// Lazily started on first semantic query; tree-sitter remains the
     /// structural fallback. One manager per workspace root.
     pub lsp: Arc<LspManager>,
+    /// Software Intelligence Graph: unified typed node/edge graph fed by the
+    /// code index (structural + usage layers), heuristics (semantic layer)
+    /// and runtime ingestion. Kept in sync inside `sync_code`.
+    pub sig: SigGraph,
 }
 
 #[derive(Debug, Clone, Serialize)]
@@ -123,6 +128,10 @@ impl Engine {
         let restored = cached.is_some();
         let graph = cached.unwrap_or_else(|| Graph::new(&root_name));
         let ignore = Arc::new(IgnoreEngine::load(&root, cfg.clone()));
+        // SIG cache is a hint, not truth: the startup full scan re-syncs every
+        // file and prunes anything that changed while the engine was closed.
+        let sig = SigGraph::load(&wonder_sig::sig_cache_file_for(&root))
+            .unwrap_or_else(|| SigGraph::new(&root_name));
         let state = Arc::new(RwLock::new(State {
             graph,
             ignore,
@@ -138,6 +147,7 @@ impl Engine {
             code: CodeIndex::default(),
             resolver: ModuleResolver::load(&root),
             lsp: Arc::new(LspManager::new(root.clone())),
+            sig,
         }));
 
         let (tx, rx) = mpsc::sync_channel::<Cmd>(EVENT_QUEUE);
@@ -212,6 +222,13 @@ impl Engine {
     /// status queries; the worker reports the failure separately.
     pub fn state(&self) -> RwLockReadGuard<'_, State> {
         self.state.read().unwrap_or_else(|e| e.into_inner())
+    }
+
+    /// Write guard for out-of-band mutations that the worker does not own
+    /// (currently: runtime-trace ingestion into the SIG). Short critical
+    /// sections only — the worker may hold this lock during a reconcile.
+    pub fn state_write(&self) -> RwLockWriteGuard<'_, State> {
+        self.state.write().unwrap_or_else(|e| e.into_inner())
     }
 
     fn status_from(state: &State) -> Status {
@@ -294,6 +311,154 @@ impl Drop for Engine {
     fn drop(&mut self) {
         self.close();
     }
+}
+
+/// Provenance label for the SIG node/edge metadata.
+fn lang_label(lang: Language) -> &'static str {
+    match lang {
+        Language::TypeScript => "typescript",
+        Language::Tsx => "tsx",
+        Language::JavaScript => "javascript",
+        Language::Rust => "rust",
+    }
+}
+
+/// Adapt tree-sitter `FileFacts` to the SIG input shape. Called before
+/// `code.upsert`, so import `resolved` fields are not yet populated — SIG
+/// dependency edges come from `refresh_sig_layers` instead.
+fn sig_facts_input(facts: &FileFacts) -> wonder_sig::FileFactsInput {
+    wonder_sig::FileFactsInput {
+        imports: facts
+            .imports
+            .iter()
+            .map(|i| wonder_sig::ImportInput {
+                spec: i.spec.clone(),
+                kind: i.kind,
+                line: i.line,
+                resolved: i.resolved.clone(),
+                names: i.names.clone(),
+                // Resolution hasn't run yet at this point; dependency sync
+                // recomputes this flag from post-resolution facts.
+                unresolved_candidate: false,
+                test_scope: i.test_scope,
+            })
+            .collect(),
+        exports: facts
+            .exports
+            .iter()
+            .map(|e| wonder_sig::ExportInput {
+                name: e.name.clone(),
+                kind: e.kind.to_string(),
+                local: e.local.clone(),
+                line: e.line,
+            })
+            .collect(),
+        symbols: facts
+            .symbols
+            .iter()
+            .map(|s| wonder_sig::SymbolInput {
+                name: s.name.clone(),
+                qualified: s.qualified.clone(),
+                kind: s.kind.clone(),
+                line: s.line,
+                end_line: s.end_line,
+                exported: s.exported,
+                test_scope: s.test_scope,
+            })
+            .collect(),
+        truncated: facts.truncated,
+    }
+}
+
+fn via_label(via: wonder_code::UsageVia) -> &'static str {
+    match via {
+        wonder_code::UsageVia::SameFile => "sameFile",
+        wonder_code::UsageVia::Import => "import",
+        wonder_code::UsageVia::Reexport => "reexport",
+        wonder_code::UsageVia::Namespace => "namespace",
+        wonder_code::UsageVia::Star => "star",
+        wonder_code::UsageVia::Glob => "glob",
+    }
+}
+
+/// Map a resolved usage edge onto SIG node ids, falling back to the file node
+/// when the precise symbol node is absent (e.g. alias-only exports).
+fn sig_usage_edge(sig: &SigGraph, e: &wonder_code::ResolvedUsageEdge) -> Option<wonder_sig::UsageEdgeInput> {
+    let from = match &e.from_symbol {
+        Some((name, line)) => {
+            let sid = wonder_sig::symbol_node_id(&e.from_file, name, *line);
+            if sig.node(&sid).is_some() {
+                sid
+            } else {
+                wonder_sig::file_node_id(&e.from_file)
+            }
+        }
+        None => wonder_sig::file_node_id(&e.from_file),
+    };
+    let to = if e.to_line > 0 {
+        let sid = wonder_sig::symbol_node_id(&e.to_file, &e.to_name, e.to_line);
+        if sig.node(&sid).is_some() {
+            sid
+        } else {
+            wonder_sig::file_node_id(&e.to_file)
+        }
+    } else {
+        wonder_sig::file_node_id(&e.to_file)
+    };
+    let kind = if matches!(e.ref_kind, "call" | "member-call") {
+        wonder_sig::EdgeKind::Calls
+    } else {
+        wonder_sig::EdgeKind::References
+    };
+    Some(wonder_sig::UsageEdgeInput {
+        from,
+        to,
+        kind,
+        estimated: e.estimated,
+        via: via_label(e.via).to_string(),
+        line: e.line,
+    })
+}
+
+/// Refresh the SIG's derived layers after any code-index mutation: per-file
+/// dependency edges (order-independent), the resolved usage layer, and the
+/// derived semantic edges (feature relations, test edges).
+fn refresh_sig_layers(code: &mut CodeIndex, sig: &mut SigGraph, resolver: &ModuleResolver) {
+    let dep_inputs: Vec<(String, Vec<wonder_sig::ImportInput>)> = code
+        .iter_files()
+        .map(|(rel, facts, _, lang)| {
+            (
+                rel.to_string(),
+                facts
+                    .imports
+                    .iter()
+                    .map(|i| wonder_sig::ImportInput {
+                        spec: i.spec.clone(),
+                        kind: i.kind,
+                        line: i.line,
+                        resolved: i.resolved.clone(),
+                        names: i.names.clone(),
+                        // Post-resolution facts: a spec that failed to resolve
+                        // but *could* point at a workspace file is a genuine
+                        // unresolved import; external packages are not.
+                        unresolved_candidate: i.resolved.is_none()
+                            && resolver.might_resolve(&i.spec, lang),
+                        test_scope: i.test_scope,
+                    })
+                    .collect(),
+            )
+        })
+        .collect();
+    for (rel, imports) in dep_inputs {
+        sig.sync_file_dependencies(&rel, &imports);
+    }
+    let usage = code.resolved_usage_edges();
+    let inputs: Vec<wonder_sig::UsageEdgeInput> = usage
+        .iter()
+        .filter_map(|e| sig_usage_edge(sig, e))
+        .collect();
+    sig.set_usage_edges(inputs);
+    sig.rebuild_derived_edges();
 }
 
 struct Worker {
@@ -405,10 +570,27 @@ impl Worker {
             s.last_reconcile_ms = now_ms();
             s.busy = false;
             s.freshness = if s.watcher_error.is_some() { Freshness::WatcherDegraded } else { Freshness::UpToDate };
+            let fs_gen = s.graph.generation;
+            s.sig.note_fs_generation(fs_gen);
             s.graph.clone()
         };
         if let Err(e) = snapshot.save(&self.cache_path) {
             self.note("warn", format!("could not write cache: {e}"));
+        }
+        let sig_path = wonder_sig::sig_cache_file_for(&self.root);
+        {
+            let s = self.rd();
+            if let Err(e) = s.sig.save(&sig_path) {
+                self.note("warn", format!("could not write SIG cache: {e}"));
+            }
+        }
+        // GC stale SIG caches: keep this workspace's plus the 4 most recent.
+        if let Some(dir) = sig_path.parent() {
+            let keep = sig_path.file_name().map(|n| n.to_string_lossy().to_string()).unwrap_or_default();
+            let removed = wonder_sig::gc_sig_caches(dir, &keep, 4);
+            if removed > 0 {
+                self.note("info", format!("pruned {removed} stale SIG cache file(s)"));
+            }
         }
         self.emit_status();
     }
@@ -457,6 +639,7 @@ impl Worker {
     /// - `cands`: files seen in this scan (full or scoped); reparsed only when their
     ///   (size, mtime) signature differs from what was last analysed.
     /// - `removed`: rel paths deleted/renamed-away — facts and edges dropped.
+    /// - `renamed`: (old, new) path pairs — SIG node identity is preserved.
     /// - `keep`: when `Some`, the index is first pruned to exactly these rels
     ///   (full scans only; scoped updates must not drop untouched files).
     /// - `reresolve`: when the workspace file set changed, re-resolve every
@@ -465,8 +648,10 @@ impl Worker {
         &self,
         cands: Vec<CodeCand>,
         removed: &[String],
+        renamed: &[(String, String)],
         keep: Option<HashSet<String>>,
         reresolve: bool,
+        oversized: &[String],
     ) {
         if self.cancelled() {
             return;
@@ -502,26 +687,39 @@ impl Worker {
             // Clone before the mutable destructure of `s` so closures can borrow
             // the resolver independently of `code`/`graph`.
             let resolver_cfg = s.resolver.clone();
-            let State { graph, code, .. } = &mut *s;
+            let State { graph, code, sig, .. } = &mut *s;
             let exists = |r: &str| {
                 graph
                     .by_rel(r)
                     .map(|n| n.kind == NodeKind::File)
                     .unwrap_or(false)
             };
+            // SIG: preserve node identity across renames before upserts.
+            for (old, new) in renamed {
+                sig.rename_file(old, new);
+            }
             for (rel, lang, size, mtime, facts) in parsed {
                 let rc = &resolver_cfg;
                 let resolver = |spec: &str| match lang {
                     Language::Rust => rc.resolve_rust(spec, &rel, &exists),
                     _ => rc.resolve_js(spec, &rel, &exists),
                 };
+                // SIG sync happens before `facts` moves into the code index.
+                sig.sync_file(&rel, lang_label(lang), &sig_facts_input(&facts));
                 code.upsert(&rel, lang, facts, (size, mtime), &resolver);
             }
             for rel in removed {
                 code.remove(rel);
+                sig.remove_file(rel);
             }
             if let Some(keep) = keep {
                 code.retain_files(&keep);
+                sig.retain_files(&keep);
+            }
+            // Oversized supported files are disclosed as skipped, not silently
+            // absent — they were removed above, so record the reason after.
+            for rel in oversized {
+                sig.note_file_skipped(rel, "oversized");
             }
             if reresolve {
                 let rc = &resolver_cfg;
@@ -531,6 +729,7 @@ impl Worker {
                 };
                 code.reresolve_all(&resolver);
             }
+            refresh_sig_layers(code, sig, &resolver_cfg);
         }
     }
 
@@ -542,7 +741,7 @@ impl Worker {
             let mut s = self.wr();
             s.resolver = resolver;
             let rc = s.resolver.clone();
-            let State { graph, code, .. } = &mut *s;
+            let State { graph, code, sig, .. } = &mut *s;
             let exists = |r: &str| {
                 graph
                     .by_rel(r)
@@ -554,6 +753,7 @@ impl Worker {
                 _ => rc.resolve_js(spec, rel, &exists),
             };
             code.reresolve_all(&resolve);
+            refresh_sig_layers(code, sig, &rc);
         }
         self.rd().lsp.config_changed();
         self.note("info", "project configuration changed; resolution updated");
@@ -600,8 +800,8 @@ impl Worker {
             cs
         };
         let mut removed = Self::removed_rels(&cs);
-        removed.extend(code_oversized);
-        self.sync_code(code_cands, &removed, Some(code_keep), true);
+        removed.extend(code_oversized.iter().cloned());
+        self.sync_code(code_cands, &removed, &cs.renamed, Some(code_keep), true, &code_oversized);
         self.push_diags(diags);
         self.note("info", format!("full scan ({reason}): +{} −{} ↔{}", cs.added.len(), cs.removed.len(), cs.renamed.len()));
         self.finish(watcher);
@@ -687,9 +887,9 @@ impl Worker {
             s.graph.reconcile(Scope::Dirs(&scope_vec), merged.into_values().collect())
         };
         let mut removed = Self::removed_rels(&cs);
-        removed.extend(code_oversized);
+        removed.extend(code_oversized.iter().cloned());
         let file_set_changed = !cs.added.is_empty() || !removed.is_empty();
-        self.sync_code(code_cands, &removed, None, file_set_changed);
+        self.sync_code(code_cands, &removed, &cs.renamed, None, file_set_changed, &code_oversized);
         self.push_diags(diags);
         self.finish(watcher);
         if !self.cancelled() {

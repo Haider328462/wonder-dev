@@ -53,6 +53,13 @@ import {
     SemanticAnswerDto,
     SemanticQueryKind,
     SemanticStatusDto,
+    SigContextResultDto,
+    SigEvidenceReportDto,
+    SigImpactReportDto,
+    SigNodeDto,
+    SigOverviewDto,
+    SigPathResultDto,
+    SigTraversalResultDto,
     StatusChangedNotification,
     StatusDto,
     SymbolImpactDto,
@@ -319,6 +326,90 @@ export class WonderClientService {
 
     resolutionDiagnostics(root: string): Promise<ResolutionDiagnosticsDto> {
         return this.invoke('resolution diagnostics', proxy => proxy.resolutionDiagnostics(root), 20_000);
+    }
+
+    sigOverview(root: string): Promise<SigOverviewDto> {
+        return this.invoke('sig overview', proxy => proxy.sigOverview(root), 20_000);
+    }
+
+    sigFind(root: string, query: string, kind?: string, limit = 50): Promise<SigNodeDto[]> {
+        return this.invoke('sig find', proxy => proxy.sigFind(root, query, kind, limit), 20_000);
+    }
+
+    sigNode(root: string, reference: string): Promise<SigNodeDto> {
+        return this.invoke('sig node', proxy => proxy.sigNode(root, reference), 20_000);
+    }
+
+    sigContext(root: string, reference: string, hops = 2): Promise<SigContextResultDto> {
+        return this.invoke('sig context', proxy => proxy.sigContext(root, reference, hops), 30_000);
+    }
+
+    sigDependencies(root: string, reference: string, depth = 2, limit = 200, includeLowConfidence = true): Promise<SigTraversalResultDto> {
+        return this.invoke('sig dependencies', proxy => proxy.sigDependencies(root, reference, depth, limit, includeLowConfidence), 30_000);
+    }
+
+    sigReferences(root: string, reference: string, depth = 2, limit = 200, includeLowConfidence = true): Promise<SigTraversalResultDto> {
+        return this.invoke('sig references', proxy => proxy.sigReferences(root, reference, depth, limit, includeLowConfidence), 30_000);
+    }
+
+    sigImpact(root: string, reference: string, direction = 'dependents', depth = 2, limit = 200): Promise<SigImpactReportDto> {
+        return this.invoke('sig impact', proxy => proxy.sigImpact(root, reference, direction, depth, limit), 30_000);
+    }
+
+    sigTrace(root: string, from: string, to: string, depth = 4): Promise<SigPathResultDto> {
+        return this.invoke('sig trace', proxy => proxy.sigTrace(root, from, to, depth), 30_000);
+    }
+
+    sigFeature(root: string, reference: string, hops = 2): Promise<SigContextResultDto> {
+        return this.invoke('sig feature', proxy => proxy.sigFeature(root, reference, hops), 30_000);
+    }
+
+    sigTests(root: string, reference: string, depth = 2, limit = 200): Promise<SigTraversalResultDto> {
+        return this.invoke('sig tests', proxy => proxy.sigTests(root, reference, depth, limit), 30_000);
+    }
+
+    sigChanges(root: string, sinceGeneration = 0, limit = 500): Promise<unknown> {
+        return this.invoke('sig changes', proxy => proxy.sigChanges(root, sinceGeneration, limit), 30_000);
+    }
+
+    sigVerify(root: string, commands: unknown[] = []): Promise<unknown> {
+        return this.invoke('sig verify', proxy => proxy.sigVerify(root, commands), 10 * 60_000);
+    }
+
+    sigUpdate(root: string): Promise<RescanDto> {
+        return this.invoke('sig update', proxy => proxy.sigUpdate(root), 20_000);
+    }
+
+    sigEvidence(root: string, reference: string): Promise<SigEvidenceReportDto> {
+        return this.invoke('sig evidence', proxy => proxy.sigEvidence(root, reference), 30_000);
+    }
+
+    sigRuntimeRecord(root: string, events: unknown[]): Promise<unknown> {
+        return this.invoke('sig runtime record', proxy => proxy.sigRuntimeRecord(root, events), 30_000);
+    }
+
+    sigDeclareNode(root: string, request: unknown): Promise<string> {
+        return this.invoke('sig declare node', proxy => proxy.sigDeclareNode(root, request), 20_000);
+    }
+
+    sigDeclareEdge(root: string, request: unknown): Promise<boolean> {
+        return this.invoke('sig declare edge', proxy => proxy.sigDeclareEdge(root, request), 20_000);
+    }
+
+    sigExport(root: string): Promise<unknown> {
+        return this.invoke('sig export', proxy => proxy.sigExport(root), 90_000);
+    }
+
+    sigCoverage(root: string): Promise<unknown> {
+        return this.invoke('sig coverage', proxy => proxy.sigCoverage(root), 15_000);
+    }
+
+    sigHistory(root: string, limit = 200): Promise<unknown> {
+        return this.invoke('sig history', proxy => proxy.sigHistory(root, limit), 15_000);
+    }
+
+    sigRuntimeDivergence(root: string): Promise<unknown> {
+        return this.invoke('sig runtime divergence', proxy => proxy.sigRuntimeDivergence(root), 15_000);
     }
 
     restartEngine(root: string): Promise<StatusDto> {

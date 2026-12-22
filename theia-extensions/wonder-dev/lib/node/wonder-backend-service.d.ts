@@ -135,6 +135,27 @@ export declare class WonderBackendService implements BackendApplicationContribut
     semanticStatus(root: string, client: WonderFrontendClient): Promise<WonderResult<import('../common/wonder-protocol.js').SemanticStatusDto>>;
     semanticQuery(root: string, client: WonderFrontendClient, kind: string, path: string, line: number, name?: string): Promise<WonderResult<import('../common/wonder-protocol.js').SemanticAnswerDto>>;
     resolutionDiagnostics(root: string, client: WonderFrontendClient): Promise<WonderResult<import('../common/wonder-protocol.js').ResolutionDiagnosticsDto>>;
+    sigOverview(root: string, client: WonderFrontendClient): Promise<WonderResult<import('../common/wonder-protocol.js').SigOverviewDto>>;
+    sigFind(root: string, client: WonderFrontendClient, query: string, kind?: string, limit?: number): Promise<WonderResult<import('../common/wonder-protocol.js').SigNodeDto[]>>;
+    sigNode(root: string, client: WonderFrontendClient, reference: string): Promise<WonderResult<import('../common/wonder-protocol.js').SigNodeDto>>;
+    sigContext(root: string, client: WonderFrontendClient, reference: string, hops?: number): Promise<WonderResult<import('../common/wonder-protocol.js').SigContextResultDto>>;
+    sigDependencies(root: string, client: WonderFrontendClient, reference: string, depth?: number, limit?: number, includeLowConfidence?: boolean): Promise<WonderResult<import('../common/wonder-protocol.js').SigTraversalResultDto>>;
+    sigReferences(root: string, client: WonderFrontendClient, reference: string, depth?: number, limit?: number, includeLowConfidence?: boolean): Promise<WonderResult<import('../common/wonder-protocol.js').SigTraversalResultDto>>;
+    sigImpact(root: string, client: WonderFrontendClient, reference: string, direction?: string, depth?: number, limit?: number): Promise<WonderResult<import('../common/wonder-protocol.js').SigImpactReportDto>>;
+    sigTrace(root: string, client: WonderFrontendClient, from: string, to: string, depth?: number): Promise<WonderResult<import('../common/wonder-protocol.js').SigPathResultDto>>;
+    sigFeature(root: string, client: WonderFrontendClient, reference: string, hops?: number): Promise<WonderResult<import('../common/wonder-protocol.js').SigContextResultDto>>;
+    sigTests(root: string, client: WonderFrontendClient, reference: string, depth?: number, limit?: number): Promise<WonderResult<import('../common/wonder-protocol.js').SigTraversalResultDto>>;
+    sigChanges(root: string, client: WonderFrontendClient, sinceGeneration?: number, limit?: number): Promise<WonderResult<unknown>>;
+    sigVerify(root: string, client: WonderFrontendClient, commands?: unknown[]): Promise<WonderResult<unknown>>;
+    sigUpdate(root: string, client: WonderFrontendClient): Promise<WonderResult<import('../common/wonder-protocol.js').RescanDto>>;
+    sigEvidence(root: string, client: WonderFrontendClient, reference: string): Promise<WonderResult<import('../common/wonder-protocol.js').SigEvidenceReportDto>>;
+    sigRuntimeRecord(root: string, client: WonderFrontendClient, events: unknown[]): Promise<WonderResult<unknown>>;
+    sigDeclareNode(root: string, client: WonderFrontendClient, request: unknown): Promise<WonderResult<string>>;
+    sigDeclareEdge(root: string, client: WonderFrontendClient, request: unknown): Promise<WonderResult<boolean>>;
+    sigExport(root: string, client: WonderFrontendClient): Promise<WonderResult<unknown>>;
+    sigCoverage(root: string, client: WonderFrontendClient): Promise<WonderResult<unknown>>;
+    sigHistory(root: string, client: WonderFrontendClient, limit?: number): Promise<WonderResult<unknown>>;
+    sigRuntimeDivergence(root: string, client: WonderFrontendClient): Promise<WonderResult<unknown>>;
     restartEngine(rawRoot: string, client: WonderFrontendClient): Promise<WonderResult<StatusDto>>;
     getEngineLogs(root: string, client: WonderFrontendClient): Promise<WonderResult<EngineLogEntry[]>>;
     /** Number of live sessions (tests/diagnostics). */

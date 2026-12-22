@@ -710,6 +710,70 @@ let WonderBackendService = class WonderBackendService {
     async resolutionDiagnostics(root, client) {
         return this.call(root, client, 'resolution.diagnostics', {});
     }
+    // ---- Software Intelligence Graph ----
+    async sigOverview(root, client) {
+        return this.call(root, client, 'sig.overview', {});
+    }
+    async sigFind(root, client, query, kind, limit) {
+        return this.call(root, client, 'sig.find', { query, kind: kind !== null && kind !== void 0 ? kind : null, limit: limit !== null && limit !== void 0 ? limit : 50 });
+    }
+    async sigNode(root, client, reference) {
+        return this.call(root, client, 'sig.node', { reference });
+    }
+    async sigContext(root, client, reference, hops = 2) {
+        return this.call(root, client, 'sig.context', { reference, hops });
+    }
+    async sigDependencies(root, client, reference, depth = 2, limit = 200, includeLowConfidence = true) {
+        return this.call(root, client, 'sig.dependencies', { reference, depth, limit, includeLowConfidence });
+    }
+    async sigReferences(root, client, reference, depth = 2, limit = 200, includeLowConfidence = true) {
+        return this.call(root, client, 'sig.references', { reference, depth, limit, includeLowConfidence });
+    }
+    async sigImpact(root, client, reference, direction = 'dependents', depth = 2, limit = 200) {
+        return this.call(root, client, 'sig.impact', { reference, direction, depth, limit });
+    }
+    async sigTrace(root, client, from, to, depth = 4) {
+        return this.call(root, client, 'sig.trace', { from, to, depth });
+    }
+    async sigFeature(root, client, reference, hops = 2) {
+        return this.call(root, client, 'sig.feature', { reference, hops });
+    }
+    async sigTests(root, client, reference, depth = 2, limit = 200) {
+        return this.call(root, client, 'sig.tests', { reference, depth, limit });
+    }
+    async sigChanges(root, client, sinceGeneration = 0, limit = 500) {
+        return this.call(root, client, 'sig.changes', { sinceGeneration, limit });
+    }
+    async sigVerify(root, client, commands = []) {
+        return this.call(root, client, 'sig.verify', { commands }, 10 * 60000);
+    }
+    async sigUpdate(root, client) {
+        return this.call(root, client, 'sig.update', {});
+    }
+    async sigEvidence(root, client, reference) {
+        return this.call(root, client, 'sig.evidence', { reference });
+    }
+    async sigRuntimeRecord(root, client, events) {
+        return this.call(root, client, 'sig.runtime.record', { events });
+    }
+    async sigDeclareNode(root, client, request) {
+        return this.call(root, client, 'sig.declare.node', request);
+    }
+    async sigDeclareEdge(root, client, request) {
+        return this.call(root, client, 'sig.declare.edge', request);
+    }
+    async sigExport(root, client) {
+        return this.call(root, client, 'sig.export', {}, EXPORT_TIMEOUT_MS);
+    }
+    async sigCoverage(root, client) {
+        return this.call(root, client, 'sig.coverage', {});
+    }
+    async sigHistory(root, client, limit = 200) {
+        return this.call(root, client, 'sig.history', { limit });
+    }
+    async sigRuntimeDivergence(root, client) {
+        return this.call(root, client, 'sig.runtime.divergence', {});
+    }
     async restartEngine(rawRoot, client) {
         return this.withResult(async () => {
             const session = await this.sessionFor(rawRoot, client, undefined, false);

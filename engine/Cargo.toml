@@ -5,6 +5,7 @@ members = [
   "crates/wonder-ignore",
   "crates/wonder-graph",
   "crates/wonder-scan",
+  "crates/wonder-sig",
   "crates/wonder-watch",
   "crates/wonder-engine",
   "crates/wonder-service",
@@ -38,6 +39,7 @@ wonder-scan = { path = "crates/wonder-scan" }
 wonder-watch = { path = "crates/wonder-watch" }
 wonder-engine = { path = "crates/wonder-engine" }
 wonder-service = { path = "crates/wonder-service" }
+wonder-sig = { path = "crates/wonder-sig" }
 wonder-rpc = { path = "crates/wonder-rpc" }
 wonder-code = { path = "crates/wonder-code" }
 wonder-lsp = { path = "crates/wonder-lsp" }

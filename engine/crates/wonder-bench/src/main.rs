@@ -947,6 +947,8 @@ struct Report {
     code: CodeMetrics,
     service_usage_queries: ServiceQueryMetrics,
     semantic: SemanticMetrics,
+    sig: SigMetrics,
+    sig_query_refs: usize,
     git: GitMetrics,
 }
 
@@ -1022,6 +1024,161 @@ fn time_service_queries(
         errors,
         per_call: Timing::from_ms(values),
     }
+}
+
+#[derive(Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct SigOpMetric {
+    op: &'static str,
+    calls: usize,
+    errors: usize,
+    items_total: usize,
+    timing: Timing,
+}
+
+#[derive(Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct SigMetrics {
+    nodes: usize,
+    edges: usize,
+    files: usize,
+    symbols: usize,
+    features: usize,
+    tests: usize,
+    unresolved_imports: usize,
+    skipped_files: usize,
+    truncated_files: usize,
+    historical_edges: usize,
+    coverage_notes: usize,
+    ops: Vec<SigOpMetric>,
+    rss_kb_after_queries: Option<u64>,
+}
+
+/// Deterministic SIG query set: one reference per sampled source file plus a
+/// feature-level reference derived from a mid-file path. Measures per-call
+/// latency for the SIG query surface an agent would actually use.
+fn time_sig_queries(
+    service: &WonderService,
+    sources: &[SourceFile],
+    rounds: usize,
+) -> (SigMetrics, usize) {
+    let overview = service.sig_overview();
+    let coverage = service.sig_coverage();
+    let stats = &overview.stats;
+    let mut refs: Vec<String> = Vec::new();
+    let want = 40usize.min(sources.len());
+    if want > 0 {
+        for k in 0..want {
+            refs.push(sources[k * sources.len() / want].rel.clone());
+        }
+    }
+    // Feature-level reference: first sampled file maps to its directory
+    // feature node id.
+    if let Some(rel) = refs.first() {
+        let slug = wonder_sig::SigGraph::feature_for_path(rel);
+        refs.push(wonder_sig::feature_node_id(&slug));
+    }
+    let rounds = rounds.max(1);
+    let mut ops: Vec<SigOpMetric> = Vec::new();
+    let mut push_op = |op: &'static str, calls: usize, errors: usize, items: usize, values: Vec<f64>| {
+        ops.push(SigOpMetric {
+            op,
+            calls,
+            errors,
+            items_total: items,
+            timing: Timing::from_ms(values),
+        });
+    };
+
+    // overview + coverage are O(stats); time them too for completeness.
+    let mut values = Vec::new();
+    for _ in 0..rounds {
+        let start = Instant::now();
+        let _ = service.sig_overview();
+        values.push(ms_since(start));
+    }
+    push_op("overview", rounds, 0, stats.nodes + stats.edges, values);
+
+    let mut values = Vec::new();
+    for _ in 0..rounds {
+        let start = Instant::now();
+        let _ = service.sig_coverage();
+        values.push(ms_since(start));
+    }
+    push_op("coverage", rounds, 0, coverage.notes.len() + coverage.skipped_files.len(), values);
+
+    let mut run_ref_op = |op: &'static str,
+                          f: &mut dyn FnMut(&WonderService, &str) -> Result<usize, wonder_service::ServiceError>| {
+        let mut values = Vec::new();
+        let mut errors = 0usize;
+        let mut items = 0usize;
+        for _ in 0..rounds {
+            for r in &refs {
+                let start = Instant::now();
+                match f(service, r) {
+                    Ok(n) => items += n,
+                    Err(_) => errors += 1,
+                }
+                values.push(ms_since(start));
+            }
+        }
+        push_op(op, rounds * refs.len(), errors, items, values);
+    };
+
+    run_ref_op("find", &mut |svc, q| {
+        Ok(svc.sig_find(q, None, 20).len())
+    });
+    run_ref_op("node", &mut |svc, r| {
+        svc.sig_node(r).map(|_| 1)
+    });
+    run_ref_op("context", &mut |svc, r| {
+        svc.sig_context(r, 2).map(|c| c.nodes.len() + c.edges.len())
+    });
+    run_ref_op("dependencies", &mut |svc, r| {
+        svc.sig_dependencies(r, 3, 200, false).map(|t| t.items.len())
+    });
+    run_ref_op("references", &mut |svc, r| {
+        svc.sig_references(r, 3, 200, false).map(|t| t.items.len())
+    });
+    run_ref_op("impact_both", &mut |svc, r| {
+        svc.sig_impact(r, "both", 4, 300).map(|i| i.items.len())
+    });
+    run_ref_op("feature_context", &mut |svc, r| {
+        svc.sig_feature(r, 2).map(|c| c.nodes.len() + c.edges.len())
+    });
+    run_ref_op("tests", &mut |svc, r| {
+        svc.sig_tests(r, 4, 200).map(|t| t.items.len())
+    });
+
+    // export is a single full-graph serialization.
+    let mut values = Vec::new();
+    let mut errors = 0usize;
+    for _ in 0..rounds.min(3) {
+        let start = Instant::now();
+        let v = service.sig_export();
+        if v.is_null() {
+            errors += 1;
+        }
+        values.push(ms_since(start));
+    }
+    push_op("export", values.len(), errors, 1, values);
+
+    let metrics = SigMetrics {
+        nodes: stats.nodes,
+        edges: stats.edges,
+        files: stats.files,
+        symbols: stats.symbols,
+        features: stats.features,
+        tests: stats.tests,
+        unresolved_imports: stats.unresolved_imports,
+        skipped_files: stats.skipped_files,
+        truncated_files: stats.truncated_files,
+        historical_edges: stats.historical_edges,
+        coverage_notes: coverage.notes.len(),
+        ops,
+        rss_kb_after_queries: rss_kb(),
+    };
+    (metrics, refs.len())
 }
 
 fn benchmark_git(service: &mut WonderService, cfg: &Config) -> GitMetrics {
@@ -1249,6 +1406,9 @@ fn run(cfg: Config) -> Result<Report, String> {
     // cold language-server start and is timed separately.
     let semantic = benchmark_semantic(&service, &sources, cfg.service_query_rounds);
 
+    // --- SIG query surface ---
+    let (sig, sig_query_refs) = time_sig_queries(&service, &sources, cfg.service_query_rounds);
+
     // --- Git metrics ---
     let git = benchmark_git(&mut service, &cfg);
 
@@ -1284,6 +1444,8 @@ fn run(cfg: Config) -> Result<Report, String> {
         code,
         service_usage_queries,
         semantic,
+        sig,
+        sig_query_refs,
         git,
     };
 

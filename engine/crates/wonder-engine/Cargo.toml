@@ -9,6 +9,7 @@ authors.workspace = true
 wonder-core.workspace = true
 wonder-code.workspace = true
 wonder-lsp.workspace = true
+wonder-sig.workspace = true
 wonder-ignore.workspace = true
 wonder-graph.workspace = true
 wonder-scan.workspace = true

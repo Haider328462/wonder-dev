@@ -751,6 +751,7 @@ dependencies = [
  "wonder-engine",
  "wonder-ignore",
  "wonder-service",
+ "wonder-sig",
 ]
 
 [[package]]
@@ -801,6 +802,7 @@ dependencies = [
  "wonder-ignore",
  "wonder-lsp",
  "wonder-scan",
+ "wonder-sig",
  "wonder-watch",
 ]
 
@@ -886,6 +888,17 @@ dependencies = [
  "wonder-graph",
  "wonder-ignore",
  "wonder-lsp",
+ "wonder-sig",
+]
+
+[[package]]
+name = "wonder-sig"
+version = "0.2.0"
+dependencies = [
+ "serde",
+ "serde_json",
+ "tempfile",
+ "wonder-core",
 ]
 
 [[package]]

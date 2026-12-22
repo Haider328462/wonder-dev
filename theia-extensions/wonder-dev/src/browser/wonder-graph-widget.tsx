@@ -41,6 +41,13 @@ import {
     SemanticAnswerDto,
     SemanticQueryKind,
     SemanticStatusDto,
+    SigContextResultDto,
+    SigEdgeDto,
+    SigEvidenceReportDto,
+    SigImpactReportDto,
+    SigNodeDto,
+    SigOverviewDto,
+    SigTraversalResultDto,
     StatusDto,
     SymbolImpactDto,
     SymbolImpactItemDto,
@@ -112,6 +119,22 @@ interface CodeEdgeHit {
     y1: number;
     x2: number;
     y2: number;
+}
+
+// measureText is surprisingly expensive at graph scale; labels repeat every
+// frame, so cache widths keyed by the exact font + string being measured.
+const labelWidthCache = new Map<string, number>();
+function cachedMeasureText(ctx: CanvasRenderingContext2D, text: string): number {
+    const key = `${ctx.font}|${text}`;
+    let width = labelWidthCache.get(key);
+    if (width === undefined) {
+        width = ctx.measureText(text).width;
+        if (labelWidthCache.size > 20000) {
+            labelWidthCache.clear();
+        }
+        labelWidthCache.set(key, width);
+    }
+    return width;
 }
 
 interface DragState {
@@ -206,6 +229,26 @@ interface GitState {
     status?: GitStatusDto;
     error?: string;
 }
+
+type SigViewKind = 'context' | 'dependencies' | 'references' | 'impact' | 'tests' | 'feature' | 'evidence';
+
+interface SigPanelState {
+    kind: SigViewKind;
+    reference: string;
+    loading: boolean;
+    data?: SigContextResultDto | SigTraversalResultDto | SigImpactReportDto | SigEvidenceReportDto;
+    error?: string;
+}
+
+const SIG_VIEW_LABELS: Record<SigViewKind, string> = {
+    context: 'Context',
+    dependencies: 'Dependencies',
+    references: 'References',
+    impact: 'Impact',
+    tests: 'Tests',
+    feature: 'Feature',
+    evidence: 'Evidence'
+};
 
 const DEPTH_OPTIONS: Array<{ value: number; label: string }> = [
     { value: 0, label: 'All depths' },
@@ -556,6 +599,12 @@ const WonderGraphPanel: React.FC<WonderGraphPanelProps> = ({
     const [gitImpactDepth, setGitImpactDepth] = React.useState(2);
     const [gitImpact, setGitImpact] = React.useState<{ loading: boolean; data?: GitChangeImpactDto; error?: string } | null>(null);
 
+    const [sigOverview, setSigOverview] = React.useState<{ root: string; data?: SigOverviewDto; error?: string } | null>(null);
+    const [sigRef, setSigRef] = React.useState('');
+    const [sigPanel, setSigPanel] = React.useState<SigPanelState | null>(null);
+    const [sigQuery, setSigQuery] = React.useState('');
+    const [sigHits, setSigHits] = React.useState<SigNodeDto[]>([]);
+
     const canonicalRootRef = React.useRef<string | null>(null);
     const pendingSelectRef = React.useRef<{ id?: string; rel: string } | null>(null);
     const lastRevealNonceRef = React.useRef<number | null>(null);
@@ -792,7 +841,53 @@ const WonderGraphPanel: React.FC<WonderGraphPanelProps> = ({
         setSymbolImpact({});
         setFileImpact(null);
         setPreview(null);
-    }, [root, selectedId]);
+        setSigPanel(null);
+        setSigQuery('');
+        setSigHits([]);
+        setSigRef(selectedFileRel ?? '');
+    }, [root, selectedId, selectedFileRel]);
+
+    // SIG overview: revision + per-kind counts, refreshed with engine status.
+    React.useEffect(() => {
+        let cancelled = false;
+        void client.sigOverview(root).then(data => {
+            if (!cancelled) {
+                setSigOverview({ root, data });
+            }
+        }).catch(error => {
+            if (!cancelled) {
+                setSigOverview({ root, error: describeError(error) });
+            }
+        });
+        return () => {
+            cancelled = true;
+        };
+    }, [client, root, statusTick]);
+
+    // SIG node search (debounced) for the intelligence panel.
+    React.useEffect(() => {
+        const q = sigQuery.trim();
+        if (q.length < 2) {
+            setSigHits([]);
+            return;
+        }
+        let cancelled = false;
+        const timer = window.setTimeout(() => {
+            void client.sigFind(root, q, undefined, 20).then(hits => {
+                if (!cancelled) {
+                    setSigHits(hits);
+                }
+            }).catch(() => {
+                if (!cancelled) {
+                    setSigHits([]);
+                }
+            });
+        }, 200);
+        return () => {
+            cancelled = true;
+            window.clearTimeout(timer);
+        };
+    }, [client, root, sigQuery]);
 
     // Semantic backend status: refreshed on attach, manual refresh and engine
     // (re)start so crashed/restarted language servers are reflected honestly.
@@ -1002,11 +1097,32 @@ const WonderGraphPanel: React.FC<WonderGraphPanelProps> = ({
         ctx.translate(w / 2 + camera.tx, h / 2 + camera.ty);
         ctx.scale(camera.k, camera.k);
 
+        // Viewport culling for the radial view: large graphs have thousands of
+        // nodes but only a small window is ever visible, so skip anything well
+        // outside the current view instead of drawing/hit-testing it all.
+        let viewBounds: { x0: number; y0: number; x1: number; y1: number } | null = null;
+        if (radial) {
+            const margin = 140 / Math.max(camera.k, 0.01);
+            viewBounds = {
+                x0: (-w / 2 - camera.tx) / camera.k - margin,
+                x1: (w / 2 - camera.tx) / camera.k + margin,
+                y0: (-h / 2 - camera.ty) / camera.k - margin,
+                y1: (h / 2 - camera.ty) / camera.k + margin
+            };
+        }
+        const inView = (x: number, y: number): boolean =>
+            !viewBounds || (x >= viewBounds.x0 && x <= viewBounds.x1 && y >= viewBounds.y0 && y <= viewBounds.y1);
+        const edgeInView = (ax: number, ay: number, bx: number, by: number): boolean =>
+            !viewBounds || inView(ax, ay) || inView(bx, by);
+
         // Containment edges
         ctx.lineCap = 'round';
         for (const node of layout.nodes) {
             const parent = node.parentNode;
             if (!parent) {
+                continue;
+            }
+            if (viewBounds && !edgeInView(parent.x, parent.y, node.x, node.y)) {
                 continue;
             }
             const highlighted = edgeHighlighted(parent, node);
@@ -1047,6 +1163,9 @@ const WonderGraphPanel: React.FC<WonderGraphPanelProps> = ({
                 const from = byRel.get(edge.from);
                 const to = byRel.get(edge.to);
                 if (!from || !to || from === to) {
+                    continue;
+                }
+                if (viewBounds && !edgeInView(from.x, from.y, to.x, to.y)) {
                     continue;
                 }
                 const highlighted = !!edgeFocus && edgeFocus.from === edge.from && edgeFocus.to === edge.to;
@@ -1120,6 +1239,9 @@ const WonderGraphPanel: React.FC<WonderGraphPanelProps> = ({
         if (radial) {
             const radialLabels: Array<{ label: string; node: LayoutNode; selected: boolean; hovered: boolean; focused: boolean; r: number }> = [];
             for (const node of layout.nodes) {
+                if (viewBounds && !inView(node.x, node.y)) {
+                    continue;
+                }
                 const changed = node.kind === 'file' && changedFileRels.has(node.relPath);
                 const selected = node.id === selectedId;
                 const hovered = node.id === hoveredId;
@@ -1149,17 +1271,24 @@ const WonderGraphPanel: React.FC<WonderGraphPanelProps> = ({
                 ctx.strokeStyle = selected ? theme.sel : changed ? '#e3b341' : hovered ? theme.ink : dark ? 'rgba(255, 255, 255, 0.55)' : 'rgba(0, 0, 0, 0.4)';
                 ctx.stroke();
 
-                let label = node.name || '/';
-                ctx.font = selected || hovered
-                    ? '600 12px -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif'
-                    : '12px -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif';
-                if (ctx.measureText(label).width > maxLabelWidth) {
-                    while (label.length > 1 && ctx.measureText(`${label}…`).width > maxLabelWidth) {
-                        label = label.slice(0, -1);
+                // Skip labels that would render below readable size — at fit
+                // zoom on large graphs every node gets one, which is both a
+                // smear of overlapping text and a per-frame measureText storm.
+                // Selected/hovered labels always draw so focus stays legible.
+                const labelReadable = 12 * camera.k >= 4 || selected || hovered;
+                if (labelReadable) {
+                    let label = node.name || '/';
+                    ctx.font = selected || hovered
+                        ? '600 12px -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif'
+                        : '12px -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif';
+                    if (cachedMeasureText(ctx, label) > maxLabelWidth) {
+                        while (label.length > 1 && cachedMeasureText(ctx, `${label}…`) > maxLabelWidth) {
+                            label = label.slice(0, -1);
+                        }
+                        label = `${label}…`;
                     }
-                    label = `${label}…`;
+                    radialLabels.push({ label, node, selected, hovered, focused, r });
                 }
-                radialLabels.push({ label, node, selected, hovered, focused, r });
                 const hitR = r + 4;
                 hits.push({ x: node.x - hitR, y: node.y - hitR, w: hitR * 2, h: hitR * 2, node, cx: node.x, cy: node.y, r: hitR });
             }
@@ -1517,6 +1646,161 @@ const WonderGraphPanel: React.FC<WonderGraphPanelProps> = ({
         } catch (error) {
             setGitImpact({ loading: false, error: describeError(error) });
         }
+    };
+
+    // ------------------------------------------------------------------
+    // Software Intelligence Graph (SIG)
+    // ------------------------------------------------------------------
+    const runSigView = async (kind: SigViewKind, reference?: string): Promise<void> => {
+        const ref = (reference ?? sigRef).trim();
+        if (!ref) {
+            return;
+        }
+        setSigRef(ref);
+        setSigPanel({ kind, reference: ref, loading: true });
+        try {
+            let data: SigPanelState['data'];
+            switch (kind) {
+                case 'context':
+                    data = await client.sigContext(root, ref, 2);
+                    break;
+                case 'dependencies':
+                    data = await client.sigDependencies(root, ref, 2, 200, true);
+                    break;
+                case 'references':
+                    data = await client.sigReferences(root, ref, 2, 200, true);
+                    break;
+                case 'impact':
+                    data = await client.sigImpact(root, ref, 'dependents', 3, 200);
+                    break;
+                case 'tests':
+                    data = await client.sigTests(root, ref, 3, 200);
+                    break;
+                case 'feature':
+                    data = await client.sigFeature(root, ref, 2);
+                    break;
+                case 'evidence':
+                    data = await client.sigEvidence(root, ref);
+                    break;
+            }
+            setSigPanel(prev => (prev && prev.reference === ref ? { kind, reference: ref, loading: false, data } : prev));
+            setLiveMessage(`SIG ${SIG_VIEW_LABELS[kind]} for ${ref}`);
+        } catch (error) {
+            setSigPanel(prev => (prev && prev.reference === ref ? { kind, reference: ref, loading: false, error: describeError(error) } : prev));
+        }
+    };
+
+    const sigRefForNode = (nodeId: string, relPath?: string): string => relPath ?? nodeId;
+
+    const renderSigEdge = (edge: SigEdgeDto, index: number): React.ReactNode => (
+        <li key={`${edge.from}->${edge.to}:${edge.kind}:${index}`} className="wonder-code-list">
+            <span className="wonder-code-meta mono">
+                {edge.from} —{edge.kind}→ {edge.to}
+            </span>
+            <span className="wonder-code-meta">
+                {edge.confidence} · {edge.layer}{edge.via ? ` · ${edge.via}` : ''}{edge.observedCount > 0 ? ` · ×${edge.observedCount}` : ''}
+            </span>
+            {edge.evidence.length > 0 && (
+                <span className="wonder-code-meta" title={edge.evidence.map(e => `${e.source}: ${e.detail}`).join('\n')}>
+                    evidence: {edge.evidence[0].source}{edge.evidence.length > 1 ? ` +${edge.evidence.length - 1}` : ''}
+                </span>
+            )}
+        </li>
+    );
+
+    const renderSigNodeLine = (item: { nodeId?: string; name: string; relPath?: string; kind?: string; depth?: number; score?: number; confidence?: string; isTest?: boolean }, suffix?: string): React.ReactNode => {
+        const ref = item.nodeId ?? item.relPath ?? item.name;
+        return (
+            <li key={ref}>
+                <button
+                    type="button"
+                    className="wonder-code-link"
+                    title={`Query SIG for ${ref}`}
+                    onClick={() => void runSigView(sigPanel?.kind ?? 'context', sigRefForNode(ref, item.relPath))}
+                >
+                    {item.relPath ? displayRel(item.relPath) : item.name}
+                </button>
+                <span className="wonder-code-meta">
+                    {item.kind ?? ''}{item.isTest ? ' · test' : ''}{item.depth !== undefined ? ` · depth ${item.depth}` : ''}{item.score !== undefined ? ` · ${(item.score * 100).toFixed(0)}%` : ''}{item.confidence ? ` · ${item.confidence}` : ''}{suffix ?? ''}
+                </span>
+            </li>
+        );
+    };
+
+    const renderSigResults = (): React.ReactNode => {
+        const panel = sigPanel;
+        if (!panel) {
+            return null;
+        }
+        const data = panel.data;
+        return (
+            <div>
+                <p className="wonder-code-meta">
+                    {SIG_VIEW_LABELS[panel.kind]} · <span className="mono">{panel.reference}</span>
+                    {data ? ` · rev ${'revision' in data ? data.revision : '?'}` : ''}
+                </p>
+                {panel.loading && <p className="wonder-muted wonder-small">Querying intelligence graph…</p>}
+                {panel.error && <p className="wonder-error wonder-small">{panel.error}</p>}
+                {data && 'limitations' in data && data.limitations.length > 0 && (
+                    <p className="wonder-muted wonder-small" title={data.limitations.join('\n')}>limitations: {data.limitations[0]}{data.limitations.length > 1 ? ` +${data.limitations.length - 1}` : ''}</p>
+                )}
+                {data && panel.kind === 'context' || data && panel.kind === 'feature' ? (
+                    <div>
+                        {'nodes' in data && (
+                            <ul className="wonder-code-usages">
+                                {data.nodes.slice(0, 40).map(n => renderSigNodeLine({ nodeId: n.id, name: n.name, relPath: n.relPath, kind: n.kind, confidence: n.confidence }))}
+                                {data.nodes.length > 40 && <li className="wonder-muted">…+{data.nodes.length - 40} more{data.truncated ? ' (truncated)' : ''}</li>}
+                            </ul>
+                        )}
+                        {'edges' in data && data.edges.length > 0 && (
+                            <ul className="wonder-code-list">
+                                {data.edges.slice(0, 60).map(renderSigEdge)}
+                            </ul>
+                        )}
+                    </div>
+                ) : null}
+                {data && (panel.kind === 'dependencies' || panel.kind === 'references' || panel.kind === 'tests') && 'items' in data ? (
+                    <ul className="wonder-code-usages">
+                        {data.items.length === 0 && <li className="wonder-muted">Nothing found.</li>}
+                        {data.items.slice(0, 60).map(item => renderSigNodeLine({ nodeId: item.nodeId, name: item.name, relPath: item.relPath, kind: item.kind, depth: item.depth, score: item.score }))}
+                        {data.total > data.items.length && (
+                            <li className="wonder-muted">…+{data.total - data.items.length} more{data.truncated ? ' (truncated)' : ''}</li>
+                        )}
+                    </ul>
+                ) : null}
+                {data && panel.kind === 'impact' && 'items' in data && 'risk' in data ? (
+                    <div>
+                        <p className="wonder-code-meta">
+                            risk {data.risk.level} ({(data.risk.score * 100).toFixed(0)}%) · {data.affectedFiles.length} files · {data.affectedSymbols.length} symbols
+                            {data.relatedTests.length > 0 ? ` · ${data.relatedTests.length} related tests` : ''}
+                            {data.untestedFiles.length > 0 ? ` · ${data.untestedFiles.length} untested` : ''}
+                        </p>
+                        {data.risk.factors.length > 0 && (
+                            <p className="wonder-muted wonder-small">factors: {data.risk.factors.join(', ')}</p>
+                        )}
+                        <ul className="wonder-code-usages">
+                            {data.items.slice(0, 60).map(item => renderSigNodeLine({ nodeId: item.nodeId, name: item.name, relPath: item.relPath, kind: item.kind, depth: item.depth, score: item.score, isTest: item.isTest }))}
+                            {data.total > data.items.length && (
+                                <li className="wonder-muted">…+{data.total - data.items.length} more{data.truncated ? ' (truncated)' : ''}</li>
+                            )}
+                        </ul>
+                    </div>
+                ) : null}
+                {data && panel.kind === 'evidence' && 'edges' in data ? (
+                    <div>
+                        {'node' in data && data.node && (
+                            <p className="wonder-code-meta">
+                                {data.node.kind} · {data.node.confidence} · {data.node.provenance}
+                            </p>
+                        )}
+                        <ul className="wonder-code-list">
+                            {data.edges.slice(0, 60).map(renderSigEdge)}
+                            {data.edges.length === 0 && <li className="wonder-muted">No edges reference this node.</li>}
+                        </ul>
+                    </div>
+                ) : null}
+            </div>
+        );
     };
 
     const fit = React.useCallback((): void => {
@@ -2615,6 +2899,86 @@ const WonderGraphPanel: React.FC<WonderGraphPanelProps> = ({
                             )}
                         </div>
                     )}
+
+                    {/* Software Intelligence Graph */}
+                    <div className="wonder-section">
+                        <h3 className="wonder-side-subtitle">Intelligence graph</h3>
+                        {sigOverview?.root === root && sigOverview.data && (
+                            <p className="wonder-muted wonder-small">
+                                {sigOverview.data.stats.nodes.toLocaleString()} nodes · {sigOverview.data.stats.edges.toLocaleString()} edges
+                                {' · '}{sigOverview.data.stats.files.toLocaleString()} files · {sigOverview.data.stats.symbols.toLocaleString()} symbols
+                                {' · '}{sigOverview.data.stats.features} features · {sigOverview.data.stats.tests} tests
+                                {sigOverview.data.stats.runtimeEdges > 0 ? ` · ${sigOverview.data.stats.runtimeEdges} runtime` : ''}
+                                {sigOverview.data.stale ? ' · stale' : ''}
+                            </p>
+                        )}
+                        {sigOverview?.root === root && sigOverview.error && (
+                            <p className="wonder-error wonder-small">SIG: {sigOverview.error}</p>
+                        )}
+                        <div className="wonder-side-actions">
+                            <input
+                                type="text"
+                                className="wonder-search"
+                                style={{ flex: 1, minWidth: 0 }}
+                                placeholder="SIG reference: path, path::symbol, feature:x…"
+                                value={sigRef}
+                                onChange={event => setSigRef(event.target.value)}
+                                onKeyDown={event => {
+                                    if (event.key === 'Enter') {
+                                        void runSigView('context');
+                                    }
+                                }}
+                                aria-label="SIG reference"
+                            />
+                        </div>
+                        <input
+                            type="text"
+                            className="wonder-search"
+                            style={{ width: '100%', marginTop: 4 }}
+                            placeholder="Search SIG nodes…"
+                            value={sigQuery}
+                            onChange={event => setSigQuery(event.target.value)}
+                            aria-label="Search intelligence graph"
+                        />
+                        {sigHits.length > 0 && (
+                            <ul className="wonder-code-usages">
+                                {sigHits.slice(0, 12).map(hit => (
+                                    <li key={hit.id}>
+                                        <button
+                                            type="button"
+                                            className="wonder-code-link"
+                                            title={`${hit.kind} · ${hit.confidence} — query SIG`}
+                                            onClick={() => {
+                                                setSigRef(hit.relPath ?? hit.id);
+                                                setSigQuery('');
+                                                setSigHits([]);
+                                            }}
+                                        >
+                                            {hit.relPath ? displayRel(hit.relPath) : hit.name}
+                                        </button>
+                                        <span className="wonder-code-meta">
+                                            {hit.kind}{hit.isTest ? ' · test' : ''} · {hit.confidence}
+                                        </span>
+                                    </li>
+                                ))}
+                            </ul>
+                        )}
+                        <div className="wonder-side-actions">
+                            {(Object.keys(SIG_VIEW_LABELS) as SigViewKind[]).map(kind => (
+                                <button
+                                    key={kind}
+                                    type="button"
+                                    className="wonder-btn wonder-btn-ghost wonder-btn-small"
+                                    aria-pressed={sigPanel?.kind === kind}
+                                    disabled={!sigRef.trim() || !!sigPanel?.loading}
+                                    onClick={() => void runSigView(kind)}
+                                >
+                                    {SIG_VIEW_LABELS[kind]}
+                                </button>
+                            ))}
+                        </div>
+                        {renderSigResults()}
+                    </div>
 
                     {/* Git intelligence */}
                     <div className="wonder-section">

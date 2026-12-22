@@ -36,10 +36,10 @@ const ROW_HEIGHT = 26;
 // Forces roughly match Obsidian's graph settings: a soft center pull, strong repulsion
 // between all nodes, spring links between connected nodes and a collision radius so
 // circles stay readable. All constants are deterministic so layouts are reproducible.
-const FORCE_LINK_DISTANCE = 86;
-const FORCE_LINK_STRENGTH = 0.36;
-const FORCE_REPEL = 560;
-const FORCE_CENTER = 0.032;
+const FORCE_LINK_DISTANCE = 60;
+const FORCE_LINK_STRENGTH = 1.0;
+const FORCE_REPEL = 30000;
+const FORCE_CENTER = 0.003;
 const FORCE_VELOCITY_DECAY = 0.6;
 const FORCE_ALPHA_DECAY = 0.981;
 const FORCE_ALPHA_MIN = 0.004;

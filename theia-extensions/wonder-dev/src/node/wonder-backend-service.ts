@@ -813,6 +813,92 @@ export class WonderBackendService implements BackendApplicationContribution {
         return this.call(root, client, 'resolution.diagnostics', {});
     }
 
+    // ---- Software Intelligence Graph ----
+
+    async sigOverview(root: string, client: WonderFrontendClient): Promise<WonderResult<import('../common/wonder-protocol.js').SigOverviewDto>> {
+        return this.call(root, client, 'sig.overview', {});
+    }
+
+    async sigFind(root: string, client: WonderFrontendClient, query: string, kind?: string, limit?: number): Promise<WonderResult<import('../common/wonder-protocol.js').SigNodeDto[]>> {
+        return this.call(root, client, 'sig.find', { query, kind: kind ?? null, limit: limit ?? 50 });
+    }
+
+    async sigNode(root: string, client: WonderFrontendClient, reference: string): Promise<WonderResult<import('../common/wonder-protocol.js').SigNodeDto>> {
+        return this.call(root, client, 'sig.node', { reference });
+    }
+
+    async sigContext(root: string, client: WonderFrontendClient, reference: string, hops = 2): Promise<WonderResult<import('../common/wonder-protocol.js').SigContextResultDto>> {
+        return this.call(root, client, 'sig.context', { reference, hops });
+    }
+
+    async sigDependencies(root: string, client: WonderFrontendClient, reference: string, depth = 2, limit = 200, includeLowConfidence = true): Promise<WonderResult<import('../common/wonder-protocol.js').SigTraversalResultDto>> {
+        return this.call(root, client, 'sig.dependencies', { reference, depth, limit, includeLowConfidence });
+    }
+
+    async sigReferences(root: string, client: WonderFrontendClient, reference: string, depth = 2, limit = 200, includeLowConfidence = true): Promise<WonderResult<import('../common/wonder-protocol.js').SigTraversalResultDto>> {
+        return this.call(root, client, 'sig.references', { reference, depth, limit, includeLowConfidence });
+    }
+
+    async sigImpact(root: string, client: WonderFrontendClient, reference: string, direction = 'dependents', depth = 2, limit = 200): Promise<WonderResult<import('../common/wonder-protocol.js').SigImpactReportDto>> {
+        return this.call(root, client, 'sig.impact', { reference, direction, depth, limit });
+    }
+
+    async sigTrace(root: string, client: WonderFrontendClient, from: string, to: string, depth = 4): Promise<WonderResult<import('../common/wonder-protocol.js').SigPathResultDto>> {
+        return this.call(root, client, 'sig.trace', { from, to, depth });
+    }
+
+    async sigFeature(root: string, client: WonderFrontendClient, reference: string, hops = 2): Promise<WonderResult<import('../common/wonder-protocol.js').SigContextResultDto>> {
+        return this.call(root, client, 'sig.feature', { reference, hops });
+    }
+
+    async sigTests(root: string, client: WonderFrontendClient, reference: string, depth = 2, limit = 200): Promise<WonderResult<import('../common/wonder-protocol.js').SigTraversalResultDto>> {
+        return this.call(root, client, 'sig.tests', { reference, depth, limit });
+    }
+
+    async sigChanges(root: string, client: WonderFrontendClient, sinceGeneration = 0, limit = 500): Promise<WonderResult<unknown>> {
+        return this.call(root, client, 'sig.changes', { sinceGeneration, limit });
+    }
+
+    async sigVerify(root: string, client: WonderFrontendClient, commands: unknown[] = []): Promise<WonderResult<unknown>> {
+        return this.call(root, client, 'sig.verify', { commands }, 10 * 60_000);
+    }
+
+    async sigUpdate(root: string, client: WonderFrontendClient): Promise<WonderResult<import('../common/wonder-protocol.js').RescanDto>> {
+        return this.call(root, client, 'sig.update', {});
+    }
+
+    async sigEvidence(root: string, client: WonderFrontendClient, reference: string): Promise<WonderResult<import('../common/wonder-protocol.js').SigEvidenceReportDto>> {
+        return this.call(root, client, 'sig.evidence', { reference });
+    }
+
+    async sigRuntimeRecord(root: string, client: WonderFrontendClient, events: unknown[]): Promise<WonderResult<unknown>> {
+        return this.call(root, client, 'sig.runtime.record', { events });
+    }
+
+    async sigDeclareNode(root: string, client: WonderFrontendClient, request: unknown): Promise<WonderResult<string>> {
+        return this.call(root, client, 'sig.declare.node', request);
+    }
+
+    async sigDeclareEdge(root: string, client: WonderFrontendClient, request: unknown): Promise<WonderResult<boolean>> {
+        return this.call(root, client, 'sig.declare.edge', request);
+    }
+
+    async sigExport(root: string, client: WonderFrontendClient): Promise<WonderResult<unknown>> {
+        return this.call(root, client, 'sig.export', {}, EXPORT_TIMEOUT_MS);
+    }
+
+    async sigCoverage(root: string, client: WonderFrontendClient): Promise<WonderResult<unknown>> {
+        return this.call(root, client, 'sig.coverage', {});
+    }
+
+    async sigHistory(root: string, client: WonderFrontendClient, limit = 200): Promise<WonderResult<unknown>> {
+        return this.call(root, client, 'sig.history', { limit });
+    }
+
+    async sigRuntimeDivergence(root: string, client: WonderFrontendClient): Promise<WonderResult<unknown>> {
+        return this.call(root, client, 'sig.runtime.divergence', {});
+    }
+
     async restartEngine(rawRoot: string, client: WonderFrontendClient): Promise<WonderResult<StatusDto>> {
         return this.withResult(async () => {
             const session = await this.sessionFor(rawRoot, client, undefined, false);

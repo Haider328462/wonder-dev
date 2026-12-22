@@ -838,6 +838,177 @@ export interface UpdateInstallResult {
     message: string;
 }
 
+// ---------------------------------------------------------------------------
+// Software Intelligence Graph (SIG) DTOs
+// ---------------------------------------------------------------------------
+
+export type SigConfidence = 'unknown' | 'historical' | 'inferred' | 'observed' | 'verified';
+
+export type SigNodeKind =
+    | 'file' | 'symbol' | 'feature' | 'endpoint' | 'dataStore'
+    | 'service' | 'event' | 'custom';
+
+export type SigEdgeKind =
+    | 'contains' | 'imports' | 'reexports' | 'exports' | 'calls' | 'references'
+    | 'dependsOn' | 'tests' | 'implements' | 'extends' | 'usesData' | 'triggers'
+    | 'runtimeCalls' | 'observedWith' | 'declared' | 'related';
+
+export type SigEdgeLayer = 'structural' | 'usage' | 'semantic' | 'runtime' | 'manual';
+
+export interface SigEvidenceDto {
+    source: string;
+    detail: string;
+    atMs?: number;
+}
+
+export interface SigNodeDto {
+    id: string;
+    kind: SigNodeKind;
+    name: string;
+    relPath?: string;
+    symbolKind?: string;
+    line?: number;
+    endLine?: number;
+    exported: boolean;
+    isTest: boolean;
+    confidence: SigConfidence;
+    provenance: string;
+    firstSeenGen: number;
+    lastSeenGen: number;
+    meta?: unknown;
+}
+
+export interface SigEdgeDto {
+    from: string;
+    to: string;
+    kind: SigEdgeKind;
+    layer: SigEdgeLayer;
+    confidence: SigConfidence;
+    score: number;
+    provenance: string;
+    evidence: SigEvidenceDto[];
+    via?: string;
+    observedCount: number;
+    firstMs?: number;
+    lastMs?: number;
+    firstSeenGen: number;
+    lastSeenGen: number;
+}
+
+export interface SigStatsDto {
+    nodes: number;
+    edges: number;
+    files: number;
+    symbols: number;
+    features: number;
+    services: number;
+    events: number;
+    endpoints: number;
+    dataStores: number;
+    tests: number;
+    unresolvedImports: number;
+    runtimeEdges: number;
+    generation: number;
+    fsGeneration: number;
+    truncatedEdges: boolean;
+}
+
+export interface SigOverviewDto {
+    rootName: string;
+    revision: number;
+    fsGeneration: number;
+    graphGeneration: number;
+    freshness: Freshness;
+    stats: SigStatsDto;
+    stale: boolean;
+    limitations: string[];
+}
+
+export interface SigTraversalItemDto {
+    nodeId: string;
+    kind: SigNodeKind;
+    name: string;
+    relPath?: string;
+    depth: number;
+    score: number;
+    path: string[];
+    edgeKinds: SigEdgeKind[];
+}
+
+export interface SigTraversalResultDto {
+    direction: string;
+    seeds: string[];
+    items: SigTraversalItemDto[];
+    total: number;
+    truncated: boolean;
+    expansions: number;
+    maxDepthReached: number;
+    revision: number;
+    limitations: string[];
+}
+
+export interface SigImpactItemDto {
+    nodeId: string;
+    kind: SigNodeKind;
+    name: string;
+    relPath?: string;
+    symbolKind?: string;
+    isTest: boolean;
+    depth: number;
+    score: number;
+    minConfidence: SigConfidence;
+    path: string[];
+    edgeKinds: SigEdgeKind[];
+}
+
+export interface SigRiskDto {
+    score: number;
+    level: 'low' | 'medium' | 'high';
+    factors: string[];
+}
+
+export interface SigImpactReportDto {
+    seeds: string[];
+    direction: string;
+    items: SigImpactItemDto[];
+    affectedFiles: string[];
+    affectedSymbols: string[];
+    relatedTests: SigImpactItemDto[];
+    untestedFiles: string[];
+    risk: SigRiskDto;
+    total: number;
+    truncated: boolean;
+    revision: number;
+    fsGeneration: number;
+    limitations: string[];
+}
+
+export interface SigContextResultDto {
+    center: string;
+    hops: number;
+    nodes: SigNodeDto[];
+    edges: SigEdgeDto[];
+    truncated: boolean;
+    revision: number;
+    limitations: string[];
+}
+
+export interface SigPathResultDto {
+    from: string;
+    to: string;
+    steps: string[];
+    found: boolean;
+    depth: number;
+    revision: number;
+}
+
+export interface SigEvidenceReportDto {
+    subject: string;
+    node?: SigNodeDto;
+    edges: SigEdgeDto[];
+    revision: number;
+}
+
 /**
  * Methods the backend invokes on the frontend target (through the RPC proxy). Names start
  * with `on` so Theia's `RpcProxyFactory` treats them as notifications.
@@ -903,6 +1074,29 @@ export interface WonderRpcServer {
     semanticStatus(root: string): Promise<WonderResult<SemanticStatusDto>>;
     semanticQuery(root: string, kind: SemanticQueryKind, path: string, line: number, name?: string): Promise<WonderResult<SemanticAnswerDto>>;
     resolutionDiagnostics(root: string): Promise<WonderResult<ResolutionDiagnosticsDto>>;
+
+    // Software Intelligence Graph (SIG)
+    sigOverview(root: string): Promise<WonderResult<SigOverviewDto>>;
+    sigFind(root: string, query: string, kind?: string, limit?: number): Promise<WonderResult<SigNodeDto[]>>;
+    sigNode(root: string, reference: string): Promise<WonderResult<SigNodeDto>>;
+    sigContext(root: string, reference: string, hops?: number): Promise<WonderResult<SigContextResultDto>>;
+    sigDependencies(root: string, reference: string, depth?: number, limit?: number, includeLowConfidence?: boolean): Promise<WonderResult<SigTraversalResultDto>>;
+    sigReferences(root: string, reference: string, depth?: number, limit?: number, includeLowConfidence?: boolean): Promise<WonderResult<SigTraversalResultDto>>;
+    sigImpact(root: string, reference: string, direction?: string, depth?: number, limit?: number): Promise<WonderResult<SigImpactReportDto>>;
+    sigTrace(root: string, from: string, to: string, depth?: number): Promise<WonderResult<SigPathResultDto>>;
+    sigFeature(root: string, reference: string, hops?: number): Promise<WonderResult<SigContextResultDto>>;
+    sigTests(root: string, reference: string, depth?: number, limit?: number): Promise<WonderResult<SigTraversalResultDto>>;
+    sigChanges(root: string, sinceGeneration?: number, limit?: number): Promise<WonderResult<unknown>>;
+    sigVerify(root: string, commands?: unknown[]): Promise<WonderResult<unknown>>;
+    sigUpdate(root: string): Promise<WonderResult<RescanDto>>;
+    sigEvidence(root: string, reference: string): Promise<WonderResult<SigEvidenceReportDto>>;
+    sigRuntimeRecord(root: string, events: unknown[]): Promise<WonderResult<unknown>>;
+    sigDeclareNode(root: string, request: unknown): Promise<WonderResult<string>>;
+    sigDeclareEdge(root: string, request: unknown): Promise<WonderResult<boolean>>;
+    sigExport(root: string): Promise<WonderResult<unknown>>;
+    sigCoverage(root: string): Promise<WonderResult<unknown>>;
+    sigHistory(root: string, limit?: number): Promise<WonderResult<unknown>>;
+    sigRuntimeDivergence(root: string): Promise<WonderResult<unknown>>;
 
     // Application updates
     updateCheck(): Promise<WonderResult<UpdateCheckResult>>;

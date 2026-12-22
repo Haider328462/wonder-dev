@@ -88,6 +88,69 @@ export class WonderRpcSession {
     resolutionDiagnostics(root) {
         return this.service.resolutionDiagnostics(root, this.client);
     }
+    sigOverview(root) {
+        return this.service.sigOverview(root, this.client);
+    }
+    sigFind(root, query, kind, limit) {
+        return this.service.sigFind(root, this.client, query, kind, limit);
+    }
+    sigNode(root, reference) {
+        return this.service.sigNode(root, this.client, reference);
+    }
+    sigContext(root, reference, hops) {
+        return this.service.sigContext(root, this.client, reference, hops);
+    }
+    sigDependencies(root, reference, depth, limit, includeLowConfidence) {
+        return this.service.sigDependencies(root, this.client, reference, depth, limit, includeLowConfidence);
+    }
+    sigReferences(root, reference, depth, limit, includeLowConfidence) {
+        return this.service.sigReferences(root, this.client, reference, depth, limit, includeLowConfidence);
+    }
+    sigImpact(root, reference, direction, depth, limit) {
+        return this.service.sigImpact(root, this.client, reference, direction, depth, limit);
+    }
+    sigTrace(root, from, to, depth) {
+        return this.service.sigTrace(root, this.client, from, to, depth);
+    }
+    sigFeature(root, reference, hops) {
+        return this.service.sigFeature(root, this.client, reference, hops);
+    }
+    sigTests(root, reference, depth, limit) {
+        return this.service.sigTests(root, this.client, reference, depth, limit);
+    }
+    sigChanges(root, sinceGeneration, limit) {
+        return this.service.sigChanges(root, this.client, sinceGeneration, limit);
+    }
+    sigVerify(root, commands) {
+        return this.service.sigVerify(root, this.client, commands);
+    }
+    sigUpdate(root) {
+        return this.service.sigUpdate(root, this.client);
+    }
+    sigEvidence(root, reference) {
+        return this.service.sigEvidence(root, this.client, reference);
+    }
+    sigRuntimeRecord(root, events) {
+        return this.service.sigRuntimeRecord(root, this.client, events);
+    }
+    sigDeclareNode(root, request) {
+        return this.service.sigDeclareNode(root, this.client, request);
+    }
+    sigDeclareEdge(root, request) {
+        return this.service.sigDeclareEdge(root, this.client, request);
+    }
+    sigExport(root) {
+        return this.service.sigExport(root, this.client);
+    }
+    sigCoverage(root) {
+        return this.service.sigCoverage(root, this.client);
+    }
+    sigHistory(root, limit) {
+        return this.service.sigHistory(root, this.client, limit);
+    }
+    sigRuntimeDivergence(root) {
+        return this.service.sigRuntimeDivergence(root, this.client);
+    }
     gitAvailability(root) {
         return this.service.gitAvailability(root, this.client);
     }

@@ -82,6 +82,12 @@ fn default_impact_depth() -> u32 {
 fn default_impact_limit() -> u32 {
     100
 }
+fn default_sig_limit() -> usize {
+    200
+}
+fn default_sig_hops() -> u32 {
+    2
+}
 
 #[derive(Debug, Deserialize)]
 #[serde(rename_all = "camelCase")]
@@ -275,6 +281,99 @@ struct AccountsSetDefaultParams {
     account_id: String,
 }
 
+// ---- SIG (software intelligence graph) params ----
+
+#[derive(Debug, Deserialize)]
+#[serde(rename_all = "camelCase")]
+struct SigFindParams {
+    query: String,
+    #[serde(default)]
+    kind: Option<String>,
+    #[serde(default = "default_sig_limit")]
+    limit: usize,
+}
+
+#[derive(Debug, Deserialize)]
+#[serde(rename_all = "camelCase")]
+struct SigRefParams {
+    reference: String,
+    #[serde(default = "default_impact_depth")]
+    depth: u32,
+    #[serde(default = "default_sig_limit")]
+    limit: usize,
+    #[serde(default = "default_true")]
+    include_low_confidence: bool,
+}
+
+#[derive(Debug, Deserialize)]
+#[serde(rename_all = "camelCase")]
+struct SigContextParams {
+    reference: String,
+    #[serde(default = "default_sig_hops")]
+    hops: u32,
+}
+
+#[derive(Debug, Deserialize)]
+#[serde(rename_all = "camelCase")]
+struct SigImpactParams {
+    reference: String,
+    #[serde(default = "default_impact_direction")]
+    direction: String,
+    #[serde(default = "default_impact_depth")]
+    depth: u32,
+    #[serde(default = "default_sig_limit")]
+    limit: usize,
+}
+
+#[derive(Debug, Deserialize)]
+#[serde(rename_all = "camelCase")]
+struct SigTraceParams {
+    from: String,
+    to: String,
+    #[serde(default = "default_impact_depth")]
+    depth: u32,
+}
+
+#[derive(Debug, Deserialize)]
+#[serde(rename_all = "camelCase")]
+struct SigTestsParams {
+    reference: String,
+    #[serde(default = "default_impact_depth")]
+    depth: u32,
+    #[serde(default = "default_sig_limit")]
+    limit: usize,
+}
+
+#[derive(Debug, Deserialize)]
+#[serde(rename_all = "camelCase")]
+struct SigChangesParams {
+    #[serde(default)]
+    since_generation: u64,
+    #[serde(default = "default_sig_limit")]
+    limit: usize,
+}
+
+#[derive(Debug, Deserialize)]
+#[serde(rename_all = "camelCase")]
+struct SigVerifyParams {
+    #[serde(default)]
+    commands: Vec<wonder_service::SigVerifyCommand>,
+}
+
+#[derive(Debug, Deserialize)]
+#[serde(rename_all = "camelCase")]
+struct SigHistoryParams {
+    #[serde(default = "default_sig_limit")]
+    limit: usize,
+}
+
+#[derive(Debug, Deserialize)]
+#[serde(rename_all = "camelCase")]
+struct SigRuntimeRecordParams {
+    #[serde(default)]
+    events: Vec<wonder_service::SigRuntimeEventDto>,
+}
+
 struct RpcErr {
     code: i32,
     message: String,
@@ -404,7 +503,7 @@ impl Daemon {
             "protocolVersion": PROTOCOL_VERSION,
             "engineVersion": env!("CARGO_PKG_VERSION"),
             "platform": std::env::consts::OS,
-            "capabilities": ["status", "graph", "tree", "search", "preview", "export", "events", "code", "impact", "git", "semantic"],
+            "capabilities": ["status", "graph", "tree", "search", "preview", "export", "events", "code", "impact", "git", "semantic", "sig"],
             "initialStatus": initial_status,
         });
         self.service = Some(service);
@@ -640,6 +739,121 @@ impl Daemon {
                 let service = self.service.as_ref().expect("initialized service");
                 let v = service.accounts_status(p.workspace_root);
                 to_value(&wonder_service::RepoAccountStatusDto::from(&v))
+            }
+            "sig.overview" => {
+                let _: EmptyParams = parse_params(params)?;
+                let v = self.service.as_ref().expect("initialized service").sig_overview();
+                to_value(&v)
+            }
+            "sig.find" => {
+                let p: SigFindParams = parse_params(params)?;
+                let v = self.service.as_ref().expect("initialized service").sig_find(&p.query, p.kind, p.limit);
+                to_value(&v)
+            }
+            "sig.node" => {
+                let p: SigRefParams = parse_params(params)?;
+                let v = self.service.as_ref().expect("initialized service").sig_node(&p.reference).map_err(service_err)?;
+                to_value(&v)
+            }
+            "sig.context" => {
+                let p: SigContextParams = parse_params(params)?;
+                let v = self.service.as_ref().expect("initialized service").sig_context(&p.reference, p.hops).map_err(service_err)?;
+                to_value(&v)
+            }
+            "sig.dependencies" => {
+                let p: SigRefParams = parse_params(params)?;
+                let v = self.service.as_ref().expect("initialized service")
+                    .sig_dependencies(&p.reference, p.depth, p.limit, p.include_low_confidence)
+                    .map_err(service_err)?;
+                to_value(&v)
+            }
+            "sig.references" => {
+                let p: SigRefParams = parse_params(params)?;
+                let v = self.service.as_ref().expect("initialized service")
+                    .sig_references(&p.reference, p.depth, p.limit, p.include_low_confidence)
+                    .map_err(service_err)?;
+                to_value(&v)
+            }
+            "sig.impact" => {
+                let p: SigImpactParams = parse_params(params)?;
+                let v = self.service.as_ref().expect("initialized service")
+                    .sig_impact(&p.reference, &p.direction, p.depth, p.limit)
+                    .map_err(service_err)?;
+                to_value(&v)
+            }
+            "sig.trace" => {
+                let p: SigTraceParams = parse_params(params)?;
+                let v = self.service.as_ref().expect("initialized service").sig_trace(&p.from, &p.to, p.depth).map_err(service_err)?;
+                to_value(&v)
+            }
+            "sig.feature" => {
+                let p: SigContextParams = parse_params(params)?;
+                let v = self.service.as_ref().expect("initialized service").sig_feature(&p.reference, p.hops).map_err(service_err)?;
+                to_value(&v)
+            }
+            "sig.tests" => {
+                let p: SigTestsParams = parse_params(params)?;
+                let v = self.service.as_ref().expect("initialized service")
+                    .sig_tests(&p.reference, p.depth, p.limit)
+                    .map_err(service_err)?;
+                to_value(&v)
+            }
+            "sig.changes" => {
+                let p: SigChangesParams = parse_params(params)?;
+                let service = self.service.as_mut().expect("initialized service");
+                let v = service.sig_changes(p.since_generation, p.limit);
+                to_value(&v)
+            }
+            "sig.verify" => {
+                let p: SigVerifyParams = parse_params(params)?;
+                let service = self.service.as_mut().expect("initialized service");
+                let v = service.sig_verify(p.commands);
+                to_value(&v)
+            }
+            "sig.update" => {
+                let _: EmptyParams = parse_params(params)?;
+                let v = self.service.as_ref().expect("initialized service").sig_update().map_err(service_err)?;
+                to_value(&v)
+            }
+            "sig.evidence" => {
+                let p: SigContextParams = parse_params(params)?;
+                let v = self.service.as_ref().expect("initialized service").sig_evidence(&p.reference).map_err(service_err)?;
+                to_value(&v)
+            }
+            "sig.runtime.record" => {
+                let p: SigRuntimeRecordParams = parse_params(params)?;
+                let v = self.service.as_ref().expect("initialized service").sig_runtime_record(p.events);
+                to_value(&v)
+            }
+            "sig.declare.node" => {
+                let p: wonder_service::SigDeclareNodeDto = parse_params(params)?;
+                let v = self.service.as_ref().expect("initialized service").sig_declare_node(p).map_err(service_err)?;
+                to_value(&v)
+            }
+            "sig.declare.edge" => {
+                let p: wonder_service::SigDeclareEdgeDto = parse_params(params)?;
+                let v = self.service.as_ref().expect("initialized service").sig_declare_edge(p).map_err(service_err)?;
+                to_value(&v)
+            }
+            "sig.export" => {
+                let _: EmptyParams = parse_params(params)?;
+                let v = self.service.as_ref().expect("initialized service").sig_export();
+                Ok(v)
+            }
+            "sig.coverage" => {
+                let _: EmptyParams = parse_params(params)?;
+                let v = self.service.as_ref().expect("initialized service").sig_coverage();
+                to_value(&v)
+            }
+            "sig.history" => {
+                let p: SigHistoryParams = parse_params(params)?;
+                let v = self.service.as_ref().expect("initialized service").sig_history(p.limit);
+                to_value(&v)
+            }
+            "sig.runtime.divergence" => {
+                let _: EmptyParams = parse_params(params)?;
+                let v = self.service.as_ref().expect("initialized service").sig_runtime_divergence();
+                to_value(&v)
             }
             _ => Err(RpcErr::new(METHOD_NOT_FOUND, format!("unknown method `{method}`"))),
         }

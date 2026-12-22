@@ -50,3 +50,14 @@ theia-extensions/launcher/
 theia-extensions/product/
 theia-extensions/updater/
 TheiaIDE logo/
+
+# TypeScript incremental build caches
+*.tsbuildinfo
+
+# Editor/OS noise and local backup files
+.DS_Store
+Thumbs.db
+*.bak
+*.bak-*
+*.orig
+*.rej

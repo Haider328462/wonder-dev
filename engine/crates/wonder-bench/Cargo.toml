@@ -14,3 +14,4 @@ wonder-core = { workspace = true }
 wonder-engine = { workspace = true }
 wonder-ignore = { workspace = true }
 wonder-service = { workspace = true }
+wonder-sig = { workspace = true }

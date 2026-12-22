@@ -15,6 +15,7 @@ wonder-engine = { workspace = true }
 wonder-git = { workspace = true }
 wonder-accounts = { workspace = true }
 wonder-lsp = { workspace = true }
+wonder-sig = { workspace = true }
 wonder-graph = { workspace = true }
 wonder-ignore = { workspace = true }
 

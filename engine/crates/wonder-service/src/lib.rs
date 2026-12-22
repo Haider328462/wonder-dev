@@ -1570,6 +1570,702 @@ impl From<&wonder_accounts::RepoAccountStatus> for RepoAccountStatusDto {
     }
 }
 
+// ---------------------------------------------------------------------------
+// Software Intelligence Graph (SIG) query surface
+// ---------------------------------------------------------------------------
+
+use serde::Deserialize;
+use wonder_sig::{self, Confidence, Direction, EdgeKind, RuntimeEvent, SigGraph, TraverseOptions};
+use wonder_sig::NodeKind as SigNodeKind;
+
+#[derive(Debug, Clone, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct SigOverviewDto {
+    pub root_name: String,
+    /// SIG mutation revision.
+    pub revision: u64,
+    /// Filesystem generation the SIG was last synced against.
+    pub fs_generation: u64,
+    /// Current filesystem-graph generation.
+    pub graph_generation: u64,
+    pub freshness: Freshness,
+    pub stats: wonder_sig::SigStats,
+    /// True when the SIG has not caught up with the filesystem graph.
+    pub stale: bool,
+    pub limitations: Vec<String>,
+}
+
+#[derive(Debug, Clone, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct SigChangesDto {
+    pub since_generation: u64,
+    /// Node ids whose `lastSeenGen` is newer than `since_generation`.
+    pub changes: Vec<String>,
+    pub truncated: bool,
+    pub revision: u64,
+    pub git: Option<GitStatusDto>,
+}
+
+#[derive(Debug, Clone, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct SigVerifyCommand {
+    pub name: String,
+    pub program: String,
+    #[serde(default)]
+    pub args: Vec<String>,
+    #[serde(default = "default_cmd_timeout_ms")]
+    pub timeout_ms: u64,
+}
+
+fn default_cmd_timeout_ms() -> u64 {
+    120_000
+}
+
+#[derive(Debug, Clone, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct SigCommandResult {
+    pub name: String,
+    pub program: String,
+    pub args: Vec<String>,
+    pub exit_code: Option<i32>,
+    pub timed_out: bool,
+    pub duration_ms: u64,
+    /// Last ~4 KiB of combined stdout+stderr for triage.
+    pub output_tail: String,
+}
+
+#[derive(Debug, Clone, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct SigFileCoverage {
+    pub path: String,
+    pub change_type: String,
+    /// Whether the code index holds parsed facts for this file.
+    pub analysed: bool,
+    /// Whether the stored (size, mtime) signature still matches the file on disk.
+    pub fresh: bool,
+    /// Whether the SIG contains a file node for it.
+    pub in_sig: bool,
+    pub is_test: bool,
+}
+
+#[derive(Debug, Clone, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct SigVerifyDto {
+    pub report: wonder_sig::VerifyReport,
+    /// Per-changed-file analysis coverage (empty when git is unavailable).
+    pub change_coverage: Vec<SigFileCoverage>,
+    pub commands: Vec<SigCommandResult>,
+    pub revision: u64,
+}
+
+#[derive(Debug, Clone, Deserialize)]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
+pub struct SigRuntimeEventDto {
+    pub service: String,
+    pub operation: String,
+    #[serde(default, alias = "target_service")]
+    pub target_service: Option<String>,
+    #[serde(default, alias = "target_path")]
+    pub target_path: Option<String>,
+    #[serde(default)]
+    pub event: Option<String>,
+    #[serde(default)]
+    pub kind: Option<String>,
+    #[serde(default, alias = "at_ms")]
+    pub at_ms: Option<u64>,
+}
+
+#[derive(Debug, Clone, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct SigRuntimeRecordDto {
+    pub accepted: usize,
+    pub revision: u64,
+}
+
+#[derive(Debug, Clone, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct SigCoverageDto {
+    /// Human/agent-readable coverage caveats (extraction scope, gaps).
+    pub notes: Vec<String>,
+    /// Files seen by the scan but not analysed, with the reason.
+    pub skipped_files: Vec<(String, String)>,
+    pub stats: wonder_sig::SigStats,
+    pub revision: u64,
+}
+
+#[derive(Debug, Clone, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct SigDeclareNodeDto {
+    pub kind: String,
+    pub name: String,
+    #[serde(default)]
+    pub id: Option<String>,
+    #[serde(default)]
+    pub rel_path: Option<String>,
+    #[serde(default)]
+    pub meta: serde_json::Value,
+    #[serde(default)]
+    pub confidence: Option<Confidence>,
+    #[serde(default)]
+    pub provenance: Option<String>,
+}
+
+#[derive(Debug, Clone, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct SigDeclareEdgeDto {
+    pub from: String,
+    pub to: String,
+    pub kind: String,
+    #[serde(default)]
+    pub confidence: Option<Confidence>,
+    #[serde(default)]
+    pub provenance: Option<String>,
+    #[serde(default)]
+    pub detail: Option<String>,
+}
+
+impl WonderService {
+    fn sig_seed_one(sig: &SigGraph, reference: &str) -> Result<String, ServiceError> {
+        let seeds = sig.resolve_ref(reference);
+        seeds.into_iter().next().ok_or_else(|| {
+            let mut e = ServiceError::new(ServiceErrorKind::NodeNotFound, "no SIG node matches the reference");
+            e.details = Some(serde_json::json!({ "reference": reference }));
+            e
+        })
+    }
+
+    fn sig_seed_many(sig: &SigGraph, reference: &str, cap: usize) -> Result<Vec<String>, ServiceError> {
+        let seeds = sig.resolve_ref(reference);
+        if seeds.is_empty() {
+            let mut e = ServiceError::new(ServiceErrorKind::NodeNotFound, "no SIG node matches the reference");
+            e.details = Some(serde_json::json!({ "reference": reference }));
+            return Err(e);
+        }
+        Ok(seeds.into_iter().take(cap).collect())
+    }
+
+    fn traverse_opts(
+        direction: Direction,
+        depth: u32,
+        limit: usize,
+        kinds: Vec<EdgeKind>,
+        include_low: bool,
+    ) -> TraverseOptions {
+        TraverseOptions {
+            direction,
+            max_depth: depth.clamp(1, wonder_sig::MAX_TRAVERSAL_DEPTH),
+            max_items: limit.clamp(1, wonder_sig::MAX_IMPACT_ITEMS),
+            edge_kinds: kinds,
+            min_score: 0.0,
+            include_low_confidence: include_low,
+            max_runtime_age_ms: None,
+        }
+    }
+
+    /// Project overview for agents: revision, freshness, per-kind counts.
+    pub fn sig_overview(&self) -> SigOverviewDto {
+        let s = self.engine.state();
+        let stats = s.sig.stats();
+        SigOverviewDto {
+            root_name: s.sig.root_name.clone(),
+            revision: stats.generation,
+            fs_generation: stats.fs_generation,
+            graph_generation: s.graph.generation,
+            freshness: s.freshness,
+            stale: stats.fs_generation != s.graph.generation,
+            stats,
+            limitations: vec![
+                "structural facts come from tree-sitter parsing of supported languages only".into(),
+                "semantic feature relations are inferred, not verified".into(),
+                "runtime edges exist only for explicitly ingested traces".into(),
+            ],
+        }
+    }
+
+    /// Search SIG nodes by substring over id/name/path, optionally by kind.
+    pub fn sig_find(&self, query: &str, kind: Option<String>, limit: usize) -> Vec<wonder_sig::SigNode> {
+        let s = self.engine.state();
+        let kind = kind.as_deref().and_then(SigNodeKind::parse);
+        s.sig
+            .find_nodes(query, kind, limit.clamp(1, 500))
+            .into_iter()
+            .cloned()
+            .collect()
+    }
+
+    /// Resolve a reference (node id, `path`, `path::symbol`, `feature:x`, ...)
+    /// to a single SIG node.
+    pub fn sig_node(&self, reference: &str) -> Result<wonder_sig::SigNode, ServiceError> {
+        let s = self.engine.state();
+        let id = Self::sig_seed_one(&s.sig, reference)?;
+        s.sig.node(&id).cloned().ok_or_else(|| {
+            ServiceError::new(ServiceErrorKind::NodeNotFound, "SIG node vanished during lookup")
+        })
+    }
+
+    /// Neighbourhood around a node up to `hops` (clamped 1..=6).
+    pub fn sig_context(&self, reference: &str, hops: u32) -> Result<wonder_sig::ContextResult, ServiceError> {
+        let s = self.engine.state();
+        let id = Self::sig_seed_one(&s.sig, reference)?;
+        s.sig.context(&id, hops.clamp(1, 6)).ok_or_else(|| {
+            ServiceError::new(ServiceErrorKind::NodeNotFound, "no SIG node matches the reference")
+        })
+    }
+
+    /// What the referenced node depends on (downstream of its imports/calls).
+    pub fn sig_dependencies(
+        &self,
+        reference: &str,
+        depth: u32,
+        limit: usize,
+        include_low_confidence: bool,
+    ) -> Result<wonder_sig::TraversalResult, ServiceError> {
+        let s = self.engine.state();
+        let seeds = Self::sig_seed_many(&s.sig, reference, 8)?;
+        Ok(s.sig.traverse(
+            &seeds,
+            &Self::traverse_opts(Direction::Dependencies, depth, limit, vec![], include_low_confidence),
+        ))
+    }
+
+    /// What depends on the referenced node (reverse impact surface).
+    pub fn sig_references(
+        &self,
+        reference: &str,
+        depth: u32,
+        limit: usize,
+        include_low_confidence: bool,
+    ) -> Result<wonder_sig::TraversalResult, ServiceError> {
+        let s = self.engine.state();
+        let seeds = Self::sig_seed_many(&s.sig, reference, 8)?;
+        Ok(s.sig.traverse(
+            &seeds,
+            &Self::traverse_opts(Direction::Dependents, depth, limit, vec![], include_low_confidence),
+        ))
+    }
+
+    /// Full change-impact analysis with risk scoring, related tests and
+    /// honest limitations.
+    pub fn sig_impact(
+        &self,
+        reference: &str,
+        direction: &str,
+        depth: u32,
+        limit: usize,
+    ) -> Result<wonder_sig::ImpactReport, ServiceError> {
+        let s = self.engine.state();
+        let seeds = Self::sig_seed_many(&s.sig, reference, 8)?;
+        let dir = match direction {
+            "dependencies" | "dependency" | "down" => Direction::Dependencies,
+            "both" => Direction::Both,
+            _ => Direction::Dependents,
+        };
+        Ok(s.sig.impact(&seeds, &Self::traverse_opts(dir, depth, limit, vec![], true)))
+    }
+
+    /// Shortest evidence path between two references.
+    pub fn sig_trace(&self, from: &str, to: &str, depth: u32) -> Result<wonder_sig::PathResult, ServiceError> {
+        let s = self.engine.state();
+        let f = Self::sig_seed_one(&s.sig, from)?;
+        let t = Self::sig_seed_one(&s.sig, to)?;
+        Ok(s.sig.trace_path(&f, &t, depth.clamp(1, wonder_sig::MAX_TRAVERSAL_DEPTH)))
+    }
+
+    /// Feature-level context: resolves the reference to its owning feature
+    /// node (or uses the node itself when it already is a feature).
+    pub fn sig_feature(&self, reference: &str, hops: u32) -> Result<wonder_sig::ContextResult, ServiceError> {
+        let s = self.engine.state();
+        let seeds = Self::sig_seed_many(&s.sig, reference, 8)?;
+        let feature_id = seeds
+            .iter()
+            .find_map(|id| {
+                let n = s.sig.node(id)?;
+                if n.kind == SigNodeKind::Feature {
+                    return Some(id.clone());
+                }
+                n.rel_path
+                    .as_deref()
+                    .map(|rel| wonder_sig::feature_node_id(&SigGraph::feature_for_path(rel)))
+            })
+            .or_else(|| seeds.first().cloned());
+        let Some(fid) = feature_id else {
+            return Err(ServiceError::new(ServiceErrorKind::NodeNotFound, "no SIG node matches the reference"));
+        };
+        if s.sig.node(&fid).is_none() {
+            let mut e = ServiceError::new(ServiceErrorKind::NodeNotFound, "no feature node for this reference");
+            e.details = Some(serde_json::json!({ "reference": reference, "resolved": fid }));
+            return Err(e);
+        }
+        Ok(s.sig.context(&fid, hops.clamp(1, 6)).unwrap())
+    }
+
+    /// Tests that (transitively, via `Tests` edges) cover the reference.
+    pub fn sig_tests(
+        &self,
+        reference: &str,
+        depth: u32,
+        limit: usize,
+    ) -> Result<wonder_sig::TraversalResult, ServiceError> {
+        let s = self.engine.state();
+        let mut seeds = Self::sig_seed_many(&s.sig, reference, 8)?;
+        // Tests edges are file-level; map symbol seeds to their file node.
+        seeds = seeds
+            .iter()
+            .map(|id| {
+                s.sig
+                    .node(id)
+                    .and_then(|n| n.rel_path.as_deref())
+                    .map(|rel| wonder_sig::file_node_id(rel))
+                    .filter(|fid| s.sig.node(fid).is_some())
+                    .unwrap_or_else(|| id.clone())
+            })
+            .collect();
+        seeds.sort();
+        seeds.dedup();
+        let mut res = s.sig.traverse(
+            &seeds,
+            &Self::traverse_opts(
+                Direction::Dependents,
+                depth,
+                limit,
+                vec![EdgeKind::Tests],
+                true,
+            ),
+        );
+        res.items.retain(|i| {
+            s.sig
+                .node(&i.node_id)
+                .map(|n| n.is_test || n.kind == SigNodeKind::File)
+                .unwrap_or(false)
+        });
+        // In-file tests (`#[cfg(test)]` modules, `#[test]` fns, `test_*`)
+        // live inside the seed file itself — no Tests edge is needed to find
+        // them. Surface test-scoped symbol members of seed files directly.
+        let mut seen: std::collections::HashSet<String> = res.items.iter().map(|i| i.node_id.clone()).collect();
+        for seed in &seeds {
+            let Some(n) = s.sig.node(seed) else { continue };
+            let Some(rel) = n.rel_path.clone() else { continue };
+            for member in s.sig.file_members(&rel) {
+                let Some(mn) = s.sig.node(member) else { continue };
+                if mn.kind == SigNodeKind::Symbol && mn.is_test && seen.insert(member.clone()) {
+                    res.items.push(wonder_sig::TraversalItem {
+                        node_id: member.clone(),
+                        kind: mn.kind,
+                        name: mn.name.clone(),
+                        rel_path: mn.rel_path.clone(),
+                        depth: 0,
+                        score: 1.0,
+                        min_confidence: mn.confidence,
+                        path: vec![seed.clone(), member.clone()],
+                        edge_kinds: vec![EdgeKind::Tests],
+                    });
+                }
+            }
+        }
+        res.items.sort_by(|a, b| b.score.partial_cmp(&a.score).unwrap_or(std::cmp::Ordering::Equal).then(a.node_id.cmp(&b.node_id)));
+        res.total = res.items.len();
+        res.limitations.push(
+            "In-file test symbols are reported at depth 0; coverage via Tests edges is file-level and may over-approximate.".into(),
+        );
+        Ok(res)
+    }
+
+    /// Graph nodes changed since a SIG generation, plus git working-tree
+    /// status when a repository is present.
+    pub fn sig_changes(&mut self, since_generation: u64, limit: usize) -> SigChangesDto {
+        let cap = limit.clamp(1, 10_000);
+        let (changes, revision) = {
+            let s = self.engine.state();
+            let stats = s.sig.stats();
+            (s.sig.changes_since(since_generation, cap + 1), stats.generation)
+        };
+        let truncated = changes.len() > cap;
+        let mut changes = changes;
+        changes.truncate(cap);
+        let git = self
+            .git_repo()
+            .and_then(|repo| {
+                repo.status(&wonder_git::StatusOptions {
+                    include_untracked: true,
+                    include_ignored: false,
+                    limit: 500,
+                })
+                .ok()
+            })
+            .map(|st| GitStatusDto::from(&st, self.engine.root()));
+        SigChangesDto { since_generation, changes, truncated, revision, git }
+    }
+
+    /// Graph consistency + staleness report, plus per-changed-file analysis
+    /// coverage and optional verification commands (typecheck/lint/test).
+    pub fn sig_verify(&mut self, commands: Vec<SigVerifyCommand>) -> SigVerifyDto {
+        let (report, revision) = {
+            let s = self.engine.state();
+            let report = s.sig.verify(s.graph.generation);
+            let revision = report.generation;
+            (report, revision)
+        };
+
+        // Change coverage: which git-changed files are analysed and fresh.
+        let mut change_coverage = Vec::new();
+        if let Some(repo) = self.git_repo() {
+            if let Ok(status) = repo.status(&wonder_git::StatusOptions {
+                include_untracked: true,
+                include_ignored: false,
+                limit: 500,
+            }) {
+                let workspace_rel = status.workspace_rel.trim_end_matches('/').to_string();
+                let prefix = if workspace_rel.is_empty() {
+                    String::new()
+                } else {
+                    format!("{workspace_rel}/")
+                };
+                let s = self.engine.state();
+                for ch in status.changes.iter().take(500) {
+                    let mut rel = ch.path.clone();
+                    if let Some(stripped) = rel.strip_prefix(&prefix) {
+                        rel = stripped.to_string();
+                    }
+                    let abs = self.engine.root().join(&rel);
+                    let (size, mtime) = std::fs::metadata(&abs)
+                        .ok()
+                        .map(|md| {
+                            (
+                                md.len(),
+                                md.modified()
+                                    .ok()
+                                    .and_then(|t| t.duration_since(std::time::UNIX_EPOCH).ok())
+                                    .map(|d| d.as_secs())
+                                    .unwrap_or(0),
+                            )
+                        })
+                        .unwrap_or((0, 0));
+                    let analysed = s.code.signature(&rel);
+                    change_coverage.push(SigFileCoverage {
+                        path: rel.clone(),
+                        change_type: ch.change_type.to_string(),
+                        analysed: analysed.is_some(),
+                        fresh: analysed == Some((size, mtime)),
+                        in_sig: s.sig.node(&wonder_sig::file_node_id(&rel)).is_some(),
+                        is_test: wonder_sig::looks_like_test(&rel, &rel),
+                    });
+                }
+            }
+        }
+
+        // Verification commands: bounded, captured, never interactive.
+        let mut results = Vec::new();
+        for cmd in commands.into_iter().take(16) {
+            results.push(run_verify_command(&self.engine.root(), cmd));
+        }
+
+        SigVerifyDto { report, change_coverage, commands: results, revision }
+    }
+
+    /// Trigger a full re-index (delegates to the engine rescan path).
+    pub fn sig_update(&self) -> Result<RescanDto, ServiceError> {
+        self.rescan()
+    }
+
+    /// Evidence report for a node: the node itself plus every edge that
+    /// references it, with provenance and confidence.
+    pub fn sig_evidence(&self, reference: &str) -> Result<wonder_sig::EvidenceReport, ServiceError> {
+        let s = self.engine.state();
+        let id = Self::sig_seed_one(&s.sig, reference)?;
+        Ok(wonder_sig::EvidenceReport {
+            subject: id.clone(),
+            node: s.sig.node(&id).cloned(),
+            edges: s.sig.evidence_for(&id).into_iter().cloned().collect(),
+            revision: s.sig.generation,
+        })
+    }
+
+    /// Ingest runtime observations (execution traces). Each event creates or
+    /// reinforces service/event/endpoint/datastore nodes and runtime edges.
+    pub fn sig_runtime_record(&self, events: Vec<SigRuntimeEventDto>) -> SigRuntimeRecordDto {
+        let events: Vec<RuntimeEvent> = events
+            .into_iter()
+            .take(10_000)
+            .map(|e| RuntimeEvent {
+                service: e.service,
+                operation: e.operation,
+                target_service: e.target_service,
+                target_path: e.target_path,
+                event: e.event,
+                kind: e.kind,
+                at_ms: e.at_ms,
+            })
+            .collect();
+        let mut s = self.engine.state_write();
+        let accepted = s.sig.ingest_runtime(&events);
+        SigRuntimeRecordDto { accepted, revision: s.sig.generation }
+    }
+
+    /// Declare a semantic/agent-proposed node. Confidence is capped at
+    /// `Inferred` unless a verifying provenance is supplied.
+    pub fn sig_declare_node(&self, dto: SigDeclareNodeDto) -> Result<String, ServiceError> {
+        let kind = SigNodeKind::parse(&dto.kind).ok_or_else(|| {
+            ServiceError::new(ServiceErrorKind::PathInvalid, format!("unknown node kind: {}", dto.kind))
+        })?;
+        let name = dto.name.trim();
+        if name.is_empty() || name.len() > 256 {
+            return Err(ServiceError::new(ServiceErrorKind::PathInvalid, "invalid node name"));
+        }
+        let mut s = self.engine.state_write();
+        Ok(s.sig.declare_node(
+            kind,
+            name,
+            dto.id,
+            dto.rel_path,
+            dto.meta,
+            dto.confidence.unwrap_or(Confidence::Inferred),
+            dto.provenance.as_deref().unwrap_or("agent"),
+        ))
+    }
+
+    /// Propose an edge between two SIG nodes (by id or reference).
+    pub fn sig_declare_edge(&self, dto: SigDeclareEdgeDto) -> Result<bool, ServiceError> {
+        let kind = EdgeKind::parse(&dto.kind).ok_or_else(|| {
+            ServiceError::new(ServiceErrorKind::PathInvalid, format!("unknown edge kind: {}", dto.kind))
+        })?;
+        let s_ro = self.engine.state();
+        let from = Self::sig_seed_one(&s_ro.sig, &dto.from)?;
+        let to = Self::sig_seed_one(&s_ro.sig, &dto.to)?;
+        drop(s_ro);
+        let mut s = self.engine.state_write();
+        Ok(s.sig.propose_edge(
+            &from,
+            &to,
+            kind,
+            dto.confidence.unwrap_or(Confidence::Inferred),
+            dto.provenance.as_deref().unwrap_or("agent"),
+            dto.detail,
+        ))
+    }
+
+    /// Coverage disclosure: what the graph can and cannot see — extraction
+    /// scope, skipped/truncated files, unresolved imports, runtime presence.
+    /// Agents should read this before interpreting empty results.
+    pub fn sig_coverage(&self) -> SigCoverageDto {
+        let s = self.engine.state();
+        let stats = s.sig.stats();
+        SigCoverageDto {
+            notes: s.sig.coverage_notes(),
+            skipped_files: s.sig.skipped_files().iter().map(|(k, v)| (k.clone(), v.clone())).collect(),
+            stats,
+            revision: s.sig.generation,
+        }
+    }
+
+    /// Edges retired by relationship changes (deletes, resyncs, renames) —
+    /// historical evidence, never part of live traversal.
+    pub fn sig_history(&self, limit: usize) -> Vec<wonder_sig::SigEdge> {
+        self.engine
+            .state()
+            .sig
+            .historical_edges()
+            .into_iter()
+            .take(limit.clamp(1, 5_000))
+            .cloned()
+            .collect()
+    }
+
+    /// Runtime-observed edges with no static counterpart — candidate
+    /// relationships static analysis cannot see. Observed ≠ verified.
+    pub fn sig_runtime_divergence(&self) -> Vec<wonder_sig::SigEdge> {
+        self.engine.state().sig.runtime_divergence()
+    }
+
+    /// Full SIG export as JSON (nodes + edges + stats).
+    pub fn sig_export(&self) -> serde_json::Value {
+        self.engine.state().sig.export_json()
+    }
+}
+
+/// Run one verification command with a hard timeout. Output is captured and
+/// only a tail is retained — commands must not be interactive.
+fn run_verify_command(root: &Path, cmd: SigVerifyCommand) -> SigCommandResult {
+    let started = std::time::Instant::now();
+    let timeout = std::time::Duration::from_millis(cmd.timeout_ms.clamp(1, 600_000));
+    let mut child = match std::process::Command::new(&cmd.program)
+        .args(&cmd.args)
+        .current_dir(root)
+        .stdout(std::process::Stdio::piped())
+        .stderr(std::process::Stdio::piped())
+        .stdin(std::process::Stdio::null())
+        .spawn()
+    {
+        Ok(c) => c,
+        Err(e) => {
+            return SigCommandResult {
+                name: cmd.name,
+                program: cmd.program,
+                args: cmd.args,
+                exit_code: None,
+                timed_out: false,
+                duration_ms: started.elapsed().as_millis() as u64,
+                output_tail: format!("spawn failed: {e}"),
+            }
+        }
+    };
+    let deadline = started + timeout;
+    let status = loop {
+        match child.try_wait() {
+            Ok(Some(st)) => break Some(st),
+            Ok(None) if std::time::Instant::now() < deadline => {
+                std::thread::sleep(std::time::Duration::from_millis(50));
+            }
+            Ok(None) => {
+                let _ = child.kill();
+                let _ = child.wait();
+                break None;
+            }
+            Err(_) => break None,
+        }
+    };
+    // Drain output after exit (bounded by OS pipe buffers; commands in tests
+    // are expected to be quiet — tail kept small regardless).
+    let mut out = String::new();
+    if let Some(mut so) = child.stdout.take() {
+        let mut buf = [0u8; 8192];
+        loop {
+            match so.read(&mut buf) {
+                Ok(0) | Err(_) => break,
+                Ok(n) => {
+                    out.push_str(&String::from_utf8_lossy(&buf[..n]));
+                    if out.len() > 65_536 {
+                        out.drain(..32_768);
+                    }
+                }
+            }
+        }
+    }
+    if let Some(mut se) = child.stderr.take() {
+        let mut buf = [0u8; 8192];
+        loop {
+            match se.read(&mut buf) {
+                Ok(0) | Err(_) => break,
+                Ok(n) => {
+                    out.push_str(&String::from_utf8_lossy(&buf[..n]));
+                    if out.len() > 65_536 {
+                        out.drain(..32_768);
+                    }
+                }
+            }
+        }
+    }
+    let tail: String = out.chars().rev().take(4096).collect::<String>().chars().rev().collect();
+    SigCommandResult {
+        name: cmd.name,
+        program: cmd.program,
+        args: cmd.args,
+        exit_code: status.as_ref().and_then(|s| s.code()),
+        timed_out: status.is_none(),
+        duration_ms: started.elapsed().as_millis() as u64,
+        output_tail: tail,
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -1813,5 +2509,194 @@ mod tests {
         assert!(ex.gitignore);
         assert!(!ex.respect_gitignore);
         assert!(s.graph_view("", 2, false).unwrap().nodes.iter().any(|n| n.rel_path == "secret.txt"));
+    }
+
+    // ------------------------------------------------------------------
+    // Software Intelligence Graph (SIG) integration tests
+    // ------------------------------------------------------------------
+
+    #[test]
+    fn sig_indexes_structure_and_reports_overview() {
+        let (_d, s) = service(&[
+            ("src/util.ts", b"export function helper(x: number): number { return x + 1; }\n"),
+            ("src/app.ts", b"import { helper } from './util';\nexport function run() { return helper(1); }\n"),
+        ]);
+        let ov = s.sig_overview();
+        assert!(ov.stats.files >= 2, "stats: {:?}", ov.stats);
+        assert!(ov.stats.symbols >= 2);
+        assert_eq!(ov.revision, ov.stats.generation);
+        assert!(!ov.stale, "SIG should be synced to the current fs generation");
+        assert!(!ov.limitations.is_empty());
+        let node = s.sig_node("src/util.ts").unwrap();
+        assert_eq!(node.kind, wonder_sig::NodeKind::File);
+        assert_eq!(node.id, "file:src/util.ts");
+        let sym = s.sig_node("src/util.ts::helper").unwrap();
+        assert_eq!(sym.kind, wonder_sig::NodeKind::Symbol);
+        assert!(sym.line.is_some());
+        // Unknown references fail honestly.
+        assert_eq!(s.sig_node("no/such/file.ts").unwrap_err().kind, ServiceErrorKind::NodeNotFound);
+    }
+
+    #[test]
+    fn sig_dependencies_and_references_across_modules() {
+        let (_d, s) = service(&[
+            ("src/util.ts", b"export function helper(x: number): number { return x + 1; }\nexport const VERSION = 1;\n"),
+            ("src/app.ts", b"import { helper } from './util';\nexport function run() { return helper(1); }\n"),
+            ("src/other.ts", b"import { VERSION } from './util';\nexport const v = VERSION;\n"),
+        ]);
+        // app.ts depends on util.ts.
+        let deps = s.sig_dependencies("src/app.ts", 2, 200, true).unwrap();
+        assert!(
+            deps.items.iter().any(|i| i.rel_path.as_deref() == Some("src/util.ts")),
+            "dependencies of app.ts: {:?}",
+            deps.items.iter().map(|i| i.node_id.clone()).collect::<Vec<_>>()
+        );
+        // util.ts is referenced by both consumers (shared module, multiple callers).
+        let refs = s.sig_references("src/util.ts", 2, 200, true).unwrap();
+        let paths: Vec<&str> = refs.items.iter().filter_map(|i| i.rel_path.as_deref()).collect();
+        assert!(paths.contains(&"src/app.ts"), "refs: {paths:?}");
+        assert!(paths.contains(&"src/other.ts"), "refs: {paths:?}");
+        // Symbol-level: references to `helper` reach the calling file.
+        let srefs = s.sig_references("src/util.ts::helper", 3, 200, true).unwrap();
+        assert!(
+            srefs.items.iter().any(|i| i.rel_path.as_deref() == Some("src/app.ts")),
+            "symbol refs: {:?}",
+            srefs.items.iter().map(|i| i.node_id.clone()).collect::<Vec<_>>()
+        );
+        // Impact analysis: affected files + honest limitations.
+        let imp = s.sig_impact("src/util.ts", "dependents", 3, 200).unwrap();
+        assert!(imp.affected_files.contains(&"src/app.ts".to_string()));
+        assert!(imp.affected_files.contains(&"src/other.ts".to_string()));
+        assert!(!imp.limitations.is_empty());
+        assert!(imp.risk.score >= 0.0 && imp.risk.score <= 1.0);
+    }
+
+    #[test]
+    fn sig_features_and_test_edges() {
+        let (_d, s) = service(&[
+            ("src/billing/invoice.ts", b"export function total() { return 42; }\n"),
+            ("src/billing/receipt.ts", b"import { total } from './invoice';\nexport const r = total();\n"),
+            ("src/billing/invoice.test.ts", b"import { total } from './invoice';\nexport const t = total();\n"),
+            ("src/auth/login.ts", b"export function login() {}\n"),
+        ]);
+        // Feature context groups the billing files under feature:billing.
+        let f = s.sig_feature("src/billing/invoice.ts", 2).unwrap();
+        assert!(
+            f.nodes.iter().any(|n| n.id == "feature:billing"),
+            "feature nodes: {:?}",
+            f.nodes.iter().map(|n| n.id.clone()).collect::<Vec<_>>()
+        );
+        // Tests edge: the test file is discovered as covering invoice.ts.
+        let t = s.sig_tests("src/billing/invoice.ts", 3, 50).unwrap();
+        assert!(
+            t.items.iter().any(|i| i.rel_path.as_deref() == Some("src/billing/invoice.test.ts")),
+            "tests: {:?}",
+            t.items.iter().map(|i| i.node_id.clone()).collect::<Vec<_>>()
+        );
+    }
+
+    #[test]
+    fn sig_runtime_record_creates_observed_edges() {
+        let (_d, s) = service(&[("src/app.ts", b"export function run() {}\n")]);
+        let before = s.sig_overview().stats.runtime_edges;
+        let rec = s.sig_runtime_record(vec![SigRuntimeEventDto {
+            service: "api".into(),
+            operation: "GET /run".into(),
+            target_service: Some("worker".into()),
+            target_path: Some("src/app.ts".into()),
+            event: None,
+            kind: Some("http".into()),
+            at_ms: None,
+        }]);
+        assert_eq!(rec.accepted, 1);
+        let after = s.sig_overview().stats;
+        assert!(after.runtime_edges > before, "runtime edges: {before} -> {}", after.runtime_edges);
+        // The service node is now searchable.
+        let hits = s.sig_find("api", Some("service".into()), 10);
+        assert!(hits.iter().any(|n| n.id == "service:api" && n.confidence == wonder_sig::Confidence::Observed));
+        // Context around the file shows the runtime edge.
+        let ctx = s.sig_context("src/app.ts", 2).unwrap();
+        assert!(ctx.edges.iter().any(|e| e.layer == wonder_sig::EdgeLayer::Runtime));
+    }
+
+    #[test]
+    fn sig_verify_reports_and_runs_commands() {
+        let (_d, mut s) = service(&[("src/a.ts", b"export const x = 1;\n")]);
+        let v = s.sig_verify(vec![SigVerifyCommand {
+            name: "noop".into(),
+            program: "/bin/sh".into(),
+            args: vec!["-c".into(), "exit 0".into()],
+            timeout_ms: 10_000,
+        }]);
+        assert!(v.report.nodes > 0);
+        assert!(!v.report.stale);
+        assert_eq!(v.commands.len(), 1);
+        assert_eq!(v.commands[0].exit_code, Some(0));
+        assert!(!v.commands[0].timed_out);
+        // A failing command reports its exit code honestly.
+        let v2 = s.sig_verify(vec![SigVerifyCommand {
+            name: "fail".into(),
+            program: "/bin/sh".into(),
+            args: vec!["-c".into(), "exit 3".into()],
+            timeout_ms: 10_000,
+        }]);
+        assert_eq!(v2.commands[0].exit_code, Some(3));
+    }
+
+    #[test]
+    fn sig_survives_rename_and_delete() {
+        let d = tempfile::tempdir().unwrap();
+        fs::create_dir_all(d.path().join("src")).unwrap();
+        fs::write(d.path().join("src/a.ts"), b"export function fa() {}\n").unwrap();
+        fs::write(d.path().join("src/b.ts"), b"import { fa } from './a';\nexport const x = fa;\n").unwrap();
+        let e = Engine::open(d.path(), IgnoreConfig::default()).unwrap();
+        assert!(e.wait_idle(Duration::from_secs(10)));
+        let mut s = WonderService::new(e);
+        assert!(s.sig_node("src/a.ts").is_ok());
+
+        // Rename a.ts -> c.ts, then force a reconcile. Poll the SIG rather than
+        // wait_idle: the rescan command is queued asynchronously and wait_idle
+        // can observe the pre-rescan idle state.
+        fs::rename(d.path().join("src/a.ts"), d.path().join("src/c.ts")).unwrap();
+        fs::write(d.path().join("src/b.ts"), b"import { fa } from './c';\nexport const x = fa;\n").unwrap();
+        assert!(s.rescan().unwrap().accepted);
+        let deadline = std::time::Instant::now() + Duration::from_secs(20);
+        while std::time::Instant::now() < deadline && s.sig_node("src/c.ts").is_err() {
+            std::thread::sleep(Duration::from_millis(50));
+        }
+
+        // The SIG tracks the new path; dependents follow the rename.
+        assert!(s.sig_node("src/c.ts").is_ok(), "renamed file missing from SIG");
+        let refs = s.sig_references("src/c.ts", 2, 200, true).unwrap();
+        assert!(refs.items.iter().any(|i| i.rel_path.as_deref() == Some("src/b.ts")));
+
+        // Delete c.ts entirely.
+        fs::remove_file(d.path().join("src/c.ts")).unwrap();
+        assert!(s.rescan().unwrap().accepted);
+        let deadline = std::time::Instant::now() + Duration::from_secs(20);
+        while std::time::Instant::now() < deadline && s.sig_node("src/c.ts").is_ok() {
+            std::thread::sleep(Duration::from_millis(50));
+        }
+        assert!(s.sig_node("src/c.ts").is_err(), "deleted file still in SIG");
+        // Verify stays consistent (no dangling edges reported as stale).
+        let v = s.sig_verify(vec![]);
+        assert!(!v.report.stale);
+    }
+
+    #[test]
+    fn sig_context_and_evidence_are_evidence_backed() {
+        let (_d, s) = service(&[
+            ("src/util.ts", b"export function helper() {}\n"),
+            ("src/app.ts", b"import { helper } from './util';\nexport function run() { helper(); }\n"),
+        ]);
+        let ctx = s.sig_context("src/util.ts", 2).unwrap();
+        assert!(!ctx.nodes.is_empty());
+        assert!(ctx.edges.iter().any(|e| e.evidence.len() > 0 || e.provenance.len() > 0));
+        let ev = s.sig_evidence("src/util.ts").unwrap();
+        assert_eq!(ev.subject, "file:src/util.ts");
+        assert!(ev.edges.iter().any(|e| e.to == "file:src/util.ts" || e.from == "file:src/util.ts"));
+        // Trace path between the two files exists.
+        let path = s.sig_trace("src/app.ts", "src/util.ts", 4).unwrap();
+        assert!(path.found, "steps: {:?}", path.steps);
     }
 }

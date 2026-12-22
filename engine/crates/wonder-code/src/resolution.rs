@@ -139,6 +139,53 @@ impl ModuleResolver {
         None
     }
 
+    /// Heuristic: could `spec` plausibly resolve to a workspace file?
+    /// Used for unresolved-import accounting — a spec that *cannot* resolve
+    /// (external package, std lib) is not reported; one that looks
+    /// workspace-local but failed IS reported as genuinely unresolved.
+    /// This is a candidate check, not a resolution — `resolve_*` remains the
+    /// only source of truth for edges.
+    pub fn might_resolve(&self, spec: &str, lang: super::Language) -> bool {
+        match lang {
+            super::Language::Rust => self.might_resolve_rust(spec),
+            _ => self.might_resolve_js(spec),
+        }
+    }
+
+    fn might_resolve_rust(&self, spec: &str) -> bool {
+        if spec.starts_with('.')
+            || spec.starts_with("crate::")
+            || spec.starts_with("self::")
+            || spec.starts_with("super::")
+        {
+            return true;
+        }
+        // `use <member>::...` / qualified `<member>::path` — the leading
+        // segment may name a Cargo workspace member.
+        let first = spec.split("::").next().unwrap_or(spec);
+        self.cargo_workspace
+            .as_ref()
+            .map(|w| w.crates.iter().any(|(name, _)| name == first))
+            .unwrap_or(false)
+    }
+
+    fn might_resolve_js(&self, spec: &str) -> bool {
+        if spec.starts_with('.') {
+            return true;
+        }
+        if let Some(t) = &self.tsconfig {
+            if t.might_match(spec) {
+                return true;
+            }
+        }
+        if let Some(p) = &self.package_json {
+            if p.might_match(spec) {
+                return true;
+            }
+        }
+        false
+    }
+
     /// Snapshot of active resolution features and best-effort counters for the
     /// last resolutions performed by this resolver or any of its clones.
     pub fn diagnostics(&self) -> ResolutionDiagnostics {
@@ -237,6 +284,12 @@ impl Tsconfig {
         Some(Self { base_url, paths })
     }
 
+    /// True when `spec` matches a `paths` pattern prefix — i.e. it *could*
+    /// resolve through tsconfig aliases. Used for unresolved-import accounting.
+    fn might_match(&self, spec: &str) -> bool {
+        self.paths.keys().any(|pattern| match_pattern(pattern, spec).is_some())
+    }
+
     /// Resolve `spec` against `paths`. Returns the first matching, existing candidate.
     fn resolve(&self, spec: &str, _from_rel: &str, exists: &dyn Fn(&str) -> bool) -> Option<String> {
         let base = self.base_url.as_deref().unwrap_or("");
@@ -329,6 +382,27 @@ impl PackageJson {
         Some(Self { name, exports })
     }
 
+    /// True when `spec` could refer to this package (its name or a subpath
+    /// covered by `exports`). Used for unresolved-import accounting.
+    fn might_match(&self, spec: &str) -> bool {
+        let name = self.name.as_deref().unwrap_or("");
+        if name.is_empty() {
+            return false;
+        }
+        if spec == name {
+            return true;
+        }
+        let Some(rest) = spec.strip_prefix(&format!("{name}/")) else {
+            return false;
+        };
+        let subpath = format!("./{rest}");
+        match &self.exports {
+            ExportsMap::Map(m) => m.keys().any(|k| match_pattern(k, &subpath).is_some()),
+            ExportsMap::String(_) => true, // any subpath may resolve
+            ExportsMap::Empty => false,
+        }
+    }
+
     /// Resolve a bare specifier against the `exports` map. Only handles the workspace's own
     /// package name (or `./`-relative subpaths of it); deep subpath exports patterns like
     /// `./features/*` are supported.
@@ -402,45 +476,134 @@ fn target_entries(t: &ExportTarget) -> Vec<String> {
 /// Parsed `Cargo.toml` workspace members.
 #[derive(Debug, Clone, Default)]
 pub struct CargoWorkspace {
+    /// Expanded member directories, relative to the workspace root.
     pub members: Vec<String>,
+    /// (crate name usable in `use`, member dir) pairs. Crate names come from each
+    /// member's `[package] name` when readable, else the dir stem with `-`→`_`.
+    pub crates: Vec<(String, String)>,
 }
 
 impl CargoWorkspace {
     fn load(root: &Path) -> Option<Self> {
         let path = root.join("Cargo.toml");
         let text = std::fs::read_to_string(&path).ok()?;
-        let members = parse_workspace_members(&text);
-        if members.is_empty() {
+        let raw = parse_workspace_members(&text);
+        if raw.is_empty() {
             return None;
         }
-        Some(Self { members })
+        let mut members: Vec<String> = Vec::new();
+        for m in raw {
+            if m.contains('*') {
+                expand_member_glob(root, &m, &mut members);
+            } else {
+                members.push(m.trim_end_matches('/').to_string());
+            }
+        }
+        members.sort();
+        members.dedup();
+        let mut crates: Vec<(String, String)> = Vec::new();
+        for member in &members {
+            for name in member_crate_names(root, member) {
+                if !crates.iter().any(|(n, _)| *n == name) {
+                    crates.push((name, member.clone()));
+                }
+            }
+        }
+        if crates.is_empty() {
+            return None;
+        }
+        Some(Self { members, crates })
     }
 
-    /// Resolve `use <member>::...` to `<member>/src/lib.rs` or `<member>/src/main.rs`.
+    /// Resolve `use <crate>::...` to `<member>/src/lib.rs` or `<member>/src/main.rs`.
     fn resolve(&self, spec: &str, _from_rel: &str, exists: &dyn Fn(&str) -> bool) -> Option<String> {
-        // Only `crate::`-style workspace leading segments make sense here; structural resolution
-        // already handled `crate::`. Here we handle a bare member name at the start of `spec`.
+        // Bare leading segment is the crate name (Rust idents use `_`, not `-`).
         let first = spec.split("::").next().unwrap_or(spec);
-        for member in &self.members {
-            if first == member {
-                let stem = member.split('/').last().unwrap_or(member);
-                for cand in [
-                    format!("{member}/src/lib.rs"),
-                    format!("{member}/src/main.rs"),
-                ] {
-                    if exists(&cand) {
-                        return Some(cand);
-                    }
-                }
-                // Fall back to the member directory root as a module.
-                if exists(member) {
-                    return Some(member.to_string());
-                }
-                return Some(format!("{stem}.rs"));
+        for (name, member) in &self.crates {
+            if first != name {
+                continue;
             }
+            for cand in [
+                format!("{member}/src/lib.rs"),
+                format!("{member}/src/main.rs"),
+            ] {
+                if exists(&cand) {
+                    return Some(cand);
+                }
+            }
+            return None;
         }
         None
     }
+}
+
+/// Expand a `members` glob like `crates/*` into concrete member dirs.
+fn expand_member_glob(root: &Path, pattern: &str, out: &mut Vec<String>) {
+    // Only trailing `/*` (and bare `*`) globs are supported; anything richer is skipped.
+    let (dir_part, _) = match pattern.rsplit_once('/') {
+        Some((d, "*")) => (d, ()),
+        _ if pattern == "*" => (".", ()),
+        _ => return,
+    };
+    let Ok(rd) = std::fs::read_dir(root.join(dir_part)) else {
+        return;
+    };
+    for e in rd.flatten() {
+        let p = e.path();
+        if p.is_dir() && p.join("Cargo.toml").is_file() {
+            let rel = p
+                .strip_prefix(root)
+                .map(|r| r.to_string_lossy().replace('\\', "/"))
+                .unwrap_or_default();
+            if !rel.is_empty() {
+                out.push(rel);
+            }
+        }
+    }
+}
+
+/// Possible `use`-able crate names for a member dir: its `[package] name` plus the
+/// dir stem with `-`→`_` (covers members without a readable manifest name).
+fn member_crate_names(root: &Path, member: &str) -> Vec<String> {
+    let mut names = Vec::new();
+    if let Some(pkg) = package_name(root.join(member).join("Cargo.toml").as_path()) {
+        names.push(pkg.replace('-', "_"));
+    }
+    let stem = member
+        .trim_end_matches('/')
+        .rsplit('/')
+        .next()
+        .unwrap_or(member);
+    if !stem.is_empty() && stem != "." {
+        names.push(stem.replace('-', "_"));
+    }
+    names.sort();
+    names.dedup();
+    names
+}
+
+/// Minimal `[package] name = "..."` extraction (no `toml` crate dependency).
+fn package_name(manifest: &Path) -> Option<String> {
+    let text = std::fs::read_to_string(manifest).ok()?;
+    let mut in_package = false;
+    for line in text.lines() {
+        let t = line.trim();
+        if t.starts_with('[') && t.ends_with(']') {
+            in_package = &t[1..t.len() - 1] == "package";
+            continue;
+        }
+        if in_package {
+            if let Some(rest) = t.strip_prefix("name") {
+                if let Some((_, v)) = rest.split_once('=') {
+                    let v = v.trim().trim_matches('"').trim_matches('\'');
+                    if !v.is_empty() {
+                        return Some(v.to_string());
+                    }
+                }
+            }
+        }
+    }
+    None
 }
 
 /// Very small `Cargo.toml` `[workspace] members` extraction (no `toml` crate dependency).
@@ -630,7 +793,13 @@ mod tests {
         let resolver = test_resolver(
             None,
             None,
-            Some(CargoWorkspace { members: vec!["alpha".into(), "beta".into()] }),
+            Some(CargoWorkspace {
+                members: vec!["alpha".into(), "beta".into()],
+                crates: vec![
+                    ("alpha".into(), "alpha".into()),
+                    ("beta".into(), "beta".into()),
+                ],
+            }),
         );
         let exists = |r: &str| matches!(r, "alpha/src/lib.rs" | "beta/src/main.rs");
         assert_eq!(
@@ -642,6 +811,26 @@ mod tests {
             Some("beta/src/main.rs".into())
         );
         assert_eq!(resolver.resolve_rust("std::Vec", "src/app.rs", &exists), None);
+    }
+
+    #[test]
+    fn cargo_workspace_hyphenated_dir_resolves_underscored_crate() {
+        // `crates/wonder-sig` provides crate `wonder_sig` — the `use` segment is
+        // always underscored even though the package/dir name has hyphens.
+        let resolver = test_resolver(
+            None,
+            None,
+            Some(CargoWorkspace {
+                members: vec!["crates/wonder-sig".into()],
+                crates: vec![("wonder_sig".into(), "crates/wonder-sig".into())],
+            }),
+        );
+        let exists = |r: &str| r == "crates/wonder-sig/src/lib.rs";
+        assert_eq!(
+            resolver.resolve_rust("wonder_sig::SigGraph", "crates/wonder-engine/src/lib.rs", &exists),
+            Some("crates/wonder-sig/src/lib.rs".into())
+        );
+        assert_eq!(resolver.resolve_rust("wonder-sig::X", "a.rs", &exists), None);
     }
 
     #[test]

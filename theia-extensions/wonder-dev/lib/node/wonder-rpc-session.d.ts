@@ -6,7 +6,7 @@
  *
  * SPDX-License-Identifier: MIT
  ********************************************************************************/
-import { ChangesDto, CodeEdgesDto, CodeInfoDto, CodeStatsDto, CodeUsagesDto, DiagnosticsDto, EngineLogEntry, ExplainDto, ExportPreviewDto, ExportSnapshotDto, ExclusionsDto, FileImpactDto, GitAvailabilityDto, GitChangeImpactDto, GitChangedSymbolsDto, GitCompareDto, GitStatusDto, HistoryEntryDto, GraphViewDto, InitOptions, AccountCurrentResult, AccountDto, AccountCreateRequest, AccountDeleteRequest, AccountSetDefaultRequest, AccountSwitchRequest, AccountSwitchResult, AccountRepoStatus, AccountListResult, NodeResultDto, PreviewDto, ResolutionDiagnosticsDto, RescanDto, SearchDto, SemanticAnswerDto, SemanticQueryKind, SemanticStatusDto, StatusDto, SymbolImpactDto, TreeDto, UpdateCheckResult, UpdateInstallResult, WonderFrontendClient, WonderResult } from '../common/wonder-protocol.js';
+import { ChangesDto, CodeEdgesDto, CodeInfoDto, CodeStatsDto, CodeUsagesDto, DiagnosticsDto, EngineLogEntry, ExplainDto, ExportPreviewDto, ExportSnapshotDto, ExclusionsDto, FileImpactDto, GitAvailabilityDto, GitChangeImpactDto, GitChangedSymbolsDto, GitCompareDto, GitStatusDto, HistoryEntryDto, GraphViewDto, InitOptions, AccountCurrentResult, AccountDto, AccountCreateRequest, AccountDeleteRequest, AccountSetDefaultRequest, AccountSwitchRequest, AccountSwitchResult, AccountRepoStatus, AccountListResult, NodeResultDto, PreviewDto, ResolutionDiagnosticsDto, RescanDto, SearchDto, SemanticAnswerDto, SemanticQueryKind, SemanticStatusDto, SigContextResultDto, SigEvidenceReportDto, SigImpactReportDto, SigNodeDto, SigOverviewDto, SigPathResultDto, SigTraversalResultDto, StatusDto, SymbolImpactDto, TreeDto, UpdateCheckResult, UpdateInstallResult, WonderFrontendClient, WonderResult } from '../common/wonder-protocol.js';
 import { WonderBackendService } from './wonder-backend-service.js';
 /**
  * One RPC connection's view of the backend service. The object is installed as the target
@@ -41,6 +41,27 @@ export declare class WonderRpcSession {
     semanticStatus(root: string): Promise<WonderResult<SemanticStatusDto>>;
     semanticQuery(root: string, kind: SemanticQueryKind, path: string, line: number, name?: string): Promise<WonderResult<SemanticAnswerDto>>;
     resolutionDiagnostics(root: string): Promise<WonderResult<ResolutionDiagnosticsDto>>;
+    sigOverview(root: string): Promise<WonderResult<SigOverviewDto>>;
+    sigFind(root: string, query: string, kind?: string, limit?: number): Promise<WonderResult<SigNodeDto[]>>;
+    sigNode(root: string, reference: string): Promise<WonderResult<SigNodeDto>>;
+    sigContext(root: string, reference: string, hops?: number): Promise<WonderResult<SigContextResultDto>>;
+    sigDependencies(root: string, reference: string, depth?: number, limit?: number, includeLowConfidence?: boolean): Promise<WonderResult<SigTraversalResultDto>>;
+    sigReferences(root: string, reference: string, depth?: number, limit?: number, includeLowConfidence?: boolean): Promise<WonderResult<SigTraversalResultDto>>;
+    sigImpact(root: string, reference: string, direction?: string, depth?: number, limit?: number): Promise<WonderResult<SigImpactReportDto>>;
+    sigTrace(root: string, from: string, to: string, depth?: number): Promise<WonderResult<SigPathResultDto>>;
+    sigFeature(root: string, reference: string, hops?: number): Promise<WonderResult<SigContextResultDto>>;
+    sigTests(root: string, reference: string, depth?: number, limit?: number): Promise<WonderResult<SigTraversalResultDto>>;
+    sigChanges(root: string, sinceGeneration?: number, limit?: number): Promise<WonderResult<unknown>>;
+    sigVerify(root: string, commands?: unknown[]): Promise<WonderResult<unknown>>;
+    sigUpdate(root: string): Promise<WonderResult<RescanDto>>;
+    sigEvidence(root: string, reference: string): Promise<WonderResult<SigEvidenceReportDto>>;
+    sigRuntimeRecord(root: string, events: unknown[]): Promise<WonderResult<unknown>>;
+    sigDeclareNode(root: string, request: unknown): Promise<WonderResult<string>>;
+    sigDeclareEdge(root: string, request: unknown): Promise<WonderResult<boolean>>;
+    sigExport(root: string): Promise<WonderResult<unknown>>;
+    sigCoverage(root: string): Promise<WonderResult<unknown>>;
+    sigHistory(root: string, limit?: number): Promise<WonderResult<unknown>>;
+    sigRuntimeDivergence(root: string): Promise<WonderResult<unknown>>;
     gitAvailability(root: string): Promise<WonderResult<GitAvailabilityDto>>;
     gitStatus(root: string, includeUntracked: boolean, limit: number): Promise<WonderResult<GitStatusDto>>;
     gitHistory(root: string, limit: number, maxFilesPerCommit: number, pathFilter: string | null): Promise<WonderResult<HistoryEntryDto[]>>;

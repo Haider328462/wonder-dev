@@ -8,7 +8,7 @@
  ********************************************************************************/
 import { Emitter, Event } from '@theia/core/lib/common';
 import { ServiceConnectionProvider } from '@theia/core/lib/browser/messaging';
-import { ChangesDto, CodeEdgesDto, CodeInfoDto, CodeStatsDto, CodeUsagesDto, DiagnosticsAddedNotification, DiagnosticsDto, EngineLogEntry, EngineLogNotification, EngineStateNotification, ExplainDto, ExportPreviewDto, ExportSnapshotDto, ExclusionsDto, FileImpactDto, GitAvailabilityDto, GitChangeImpactDto, GitChangedSymbolsDto, GitCompareDto, GitStatusDto, GraphChangedNotification, GraphViewDto, HistoryEntryDto, InitOptions, AccountCurrentResult, AccountDto, AccountCreateRequest, AccountDeleteRequest, AccountSetDefaultRequest, AccountSwitchRequest, AccountSwitchResult, AccountRepoStatus, AccountListResult, NodeResultDto, PreviewDto, ResolutionDiagnosticsDto, RescanDto, SearchDto, SemanticAnswerDto, SemanticQueryKind, SemanticStatusDto, StatusChangedNotification, StatusDto, SymbolImpactDto, TreeDto, UpdateCheckResult, UpdateInstallResult, UpdateProgressNotification, WonderResult, WonderRpcServer } from '../common/wonder-protocol.js';
+import { ChangesDto, CodeEdgesDto, CodeInfoDto, CodeStatsDto, CodeUsagesDto, DiagnosticsAddedNotification, DiagnosticsDto, EngineLogEntry, EngineLogNotification, EngineStateNotification, ExplainDto, ExportPreviewDto, ExportSnapshotDto, ExclusionsDto, FileImpactDto, GitAvailabilityDto, GitChangeImpactDto, GitChangedSymbolsDto, GitCompareDto, GitStatusDto, GraphChangedNotification, GraphViewDto, HistoryEntryDto, InitOptions, AccountCurrentResult, AccountDto, AccountCreateRequest, AccountDeleteRequest, AccountSetDefaultRequest, AccountSwitchRequest, AccountSwitchResult, AccountRepoStatus, AccountListResult, NodeResultDto, PreviewDto, ResolutionDiagnosticsDto, RescanDto, SearchDto, SemanticAnswerDto, SemanticQueryKind, SemanticStatusDto, SigContextResultDto, SigEvidenceReportDto, SigImpactReportDto, SigNodeDto, SigOverviewDto, SigPathResultDto, SigTraversalResultDto, StatusChangedNotification, StatusDto, SymbolImpactDto, TreeDto, UpdateCheckResult, UpdateInstallResult, UpdateProgressNotification, WonderResult, WonderRpcServer } from '../common/wonder-protocol.js';
 /**
  * Frontend access point to the Wonder engine. Talks to the Theia backend exclusively through
  * the workbench RPC channel (no HTTP, no ports) and re-emits engine push notifications.
@@ -83,6 +83,27 @@ export declare class WonderClientService {
     semanticStatus(root: string): Promise<SemanticStatusDto>;
     semanticQuery(root: string, kind: SemanticQueryKind, path: string, line: number, name?: string): Promise<SemanticAnswerDto>;
     resolutionDiagnostics(root: string): Promise<ResolutionDiagnosticsDto>;
+    sigOverview(root: string): Promise<SigOverviewDto>;
+    sigFind(root: string, query: string, kind?: string, limit?: number): Promise<SigNodeDto[]>;
+    sigNode(root: string, reference: string): Promise<SigNodeDto>;
+    sigContext(root: string, reference: string, hops?: number): Promise<SigContextResultDto>;
+    sigDependencies(root: string, reference: string, depth?: number, limit?: number, includeLowConfidence?: boolean): Promise<SigTraversalResultDto>;
+    sigReferences(root: string, reference: string, depth?: number, limit?: number, includeLowConfidence?: boolean): Promise<SigTraversalResultDto>;
+    sigImpact(root: string, reference: string, direction?: string, depth?: number, limit?: number): Promise<SigImpactReportDto>;
+    sigTrace(root: string, from: string, to: string, depth?: number): Promise<SigPathResultDto>;
+    sigFeature(root: string, reference: string, hops?: number): Promise<SigContextResultDto>;
+    sigTests(root: string, reference: string, depth?: number, limit?: number): Promise<SigTraversalResultDto>;
+    sigChanges(root: string, sinceGeneration?: number, limit?: number): Promise<unknown>;
+    sigVerify(root: string, commands?: unknown[]): Promise<unknown>;
+    sigUpdate(root: string): Promise<RescanDto>;
+    sigEvidence(root: string, reference: string): Promise<SigEvidenceReportDto>;
+    sigRuntimeRecord(root: string, events: unknown[]): Promise<unknown>;
+    sigDeclareNode(root: string, request: unknown): Promise<string>;
+    sigDeclareEdge(root: string, request: unknown): Promise<boolean>;
+    sigExport(root: string): Promise<unknown>;
+    sigCoverage(root: string): Promise<unknown>;
+    sigHistory(root: string, limit?: number): Promise<unknown>;
+    sigRuntimeDivergence(root: string): Promise<unknown>;
     restartEngine(root: string): Promise<StatusDto>;
     getEngineLogs(root: string): Promise<EngineLogEntry[]>;
     updateCheck(): Promise<UpdateCheckResult>;
