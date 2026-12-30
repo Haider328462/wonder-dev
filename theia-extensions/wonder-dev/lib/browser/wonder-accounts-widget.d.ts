@@ -14,10 +14,9 @@ import { WorkspaceService } from '@theia/workspace/lib/browser';
 import { TerminalService } from '@theia/terminal/lib/browser/base/terminal-service';
 import { WonderClientService } from './wonder-client-service.js';
 /**
- * Sidebar panel for switching between Git/GitHub accounts. Lists stored
- * accounts, shows the identity this project commits and pushes as, lets the
- * user add new ones, switch the active account (git config, gh login and
- * optional per-project push credentials) and delete accounts.
+ * Standalone Accounts panel. Kept so restored layouts and the
+ * `wonder.openAccounts` command keep working; it renders the same redesigned
+ * Accounts / Git configuration views as the unified Wonder sidebar.
  */
 export declare class WonderAccountsWidget extends ReactWidget {
     readonly client: WonderClientService;

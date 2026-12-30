@@ -229224,9 +229224,9 @@ var init_drivelist = __esm({
   }
 });
 
-// node-file:/mnt/Data/Projects/wonder-dev-suite/wonder-ide/node_modules/drivelist/build/Release/drivelist.node
+// node-file:/mnt/Data/Personal stuff/Projects/wonder-dev-suite/wonder-ide/node_modules/drivelist/build/Release/drivelist.node
 var require_drivelist = __commonJS({
-  "node-file:/mnt/Data/Projects/wonder-dev-suite/wonder-ide/node_modules/drivelist/build/Release/drivelist.node"(exports, module) {
+  "node-file:/mnt/Data/Personal stuff/Projects/wonder-dev-suite/wonder-ide/node_modules/drivelist/build/Release/drivelist.node"(exports, module) {
     init_drivelist();
     try {
       module.exports = __require(drivelist_default);
@@ -229765,9 +229765,9 @@ var init_keytar = __esm({
   }
 });
 
-// node-file:/mnt/Data/Projects/wonder-dev-suite/wonder-ide/node_modules/keytar/build/Release/keytar.node
+// node-file:/mnt/Data/Personal stuff/Projects/wonder-dev-suite/wonder-ide/node_modules/keytar/build/Release/keytar.node
 var require_keytar = __commonJS({
-  "node-file:/mnt/Data/Projects/wonder-dev-suite/wonder-ide/node_modules/keytar/build/Release/keytar.node"(exports, module) {
+  "node-file:/mnt/Data/Personal stuff/Projects/wonder-dev-suite/wonder-ide/node_modules/keytar/build/Release/keytar.node"(exports, module) {
     init_keytar();
     try {
       module.exports = __require(keytar_default);
@@ -233948,9 +233948,9 @@ var init_watcher = __esm({
   }
 });
 
-// node-file:/mnt/Data/Projects/wonder-dev-suite/wonder-ide/node_modules/@parcel/watcher-linux-x64-glibc/watcher.node
+// node-file:/mnt/Data/Personal stuff/Projects/wonder-dev-suite/wonder-ide/node_modules/@parcel/watcher-linux-x64-glibc/watcher.node
 var require_watcher = __commonJS({
-  "node-file:/mnt/Data/Projects/wonder-dev-suite/wonder-ide/node_modules/@parcel/watcher-linux-x64-glibc/watcher.node"(exports, module) {
+  "node-file:/mnt/Data/Personal stuff/Projects/wonder-dev-suite/wonder-ide/node_modules/@parcel/watcher-linux-x64-glibc/watcher.node"(exports, module) {
     init_watcher();
     try {
       module.exports = __require(watcher_default);
@@ -281963,9 +281963,9 @@ var init_keymapping = __esm({
   }
 });
 
-// node-file:/mnt/Data/Projects/wonder-dev-suite/wonder-ide/node_modules/native-keymap/build/Release/keymapping.node
+// node-file:/mnt/Data/Personal stuff/Projects/wonder-dev-suite/wonder-ide/node_modules/native-keymap/build/Release/keymapping.node
 var require_keymapping = __commonJS({
-  "node-file:/mnt/Data/Projects/wonder-dev-suite/wonder-ide/node_modules/native-keymap/build/Release/keymapping.node"(exports, module) {
+  "node-file:/mnt/Data/Personal stuff/Projects/wonder-dev-suite/wonder-ide/node_modules/native-keymap/build/Release/keymapping.node"(exports, module) {
     init_keymapping();
     try {
       module.exports = __require(keymapping_default);
@@ -433041,9 +433041,9 @@ var init_cpufeatures = __esm({
   }
 });
 
-// node-file:/mnt/Data/Projects/wonder-dev-suite/wonder-ide/node_modules/cpu-features/build/Release/cpufeatures.node
+// node-file:/mnt/Data/Personal stuff/Projects/wonder-dev-suite/wonder-ide/node_modules/cpu-features/build/Release/cpufeatures.node
 var require_cpufeatures = __commonJS({
-  "node-file:/mnt/Data/Projects/wonder-dev-suite/wonder-ide/node_modules/cpu-features/build/Release/cpufeatures.node"(exports, module) {
+  "node-file:/mnt/Data/Personal stuff/Projects/wonder-dev-suite/wonder-ide/node_modules/cpu-features/build/Release/cpufeatures.node"(exports, module) {
     init_cpufeatures();
     try {
       module.exports = __require(cpufeatures_default);
@@ -433785,9 +433785,9 @@ var init_sshcrypto = __esm({
   }
 });
 
-// node-file:/mnt/Data/Projects/wonder-dev-suite/wonder-ide/node_modules/ssh2/lib/protocol/crypto/build/Release/sshcrypto.node
+// node-file:/mnt/Data/Personal stuff/Projects/wonder-dev-suite/wonder-ide/node_modules/ssh2/lib/protocol/crypto/build/Release/sshcrypto.node
 var require_sshcrypto = __commonJS({
-  "node-file:/mnt/Data/Projects/wonder-dev-suite/wonder-ide/node_modules/ssh2/lib/protocol/crypto/build/Release/sshcrypto.node"(exports, module) {
+  "node-file:/mnt/Data/Personal stuff/Projects/wonder-dev-suite/wonder-ide/node_modules/ssh2/lib/protocol/crypto/build/Release/sshcrypto.node"(exports, module) {
     init_sshcrypto();
     try {
       module.exports = __require(sshcrypto_default);

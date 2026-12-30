@@ -8,6 +8,7 @@
  ********************************************************************************/
 
 import '../../src/browser/style/wonder.css';
+import '../../src/browser/style/wonder-soft-aether.css';
 
 import { ContainerModule } from '@theia/core/shared/inversify';
 import {
@@ -31,9 +32,12 @@ import {
 import { WonderGraphWidget } from './wonder-graph-widget.js';
 import { WonderSidebarWidget } from './wonder-sidebar-widget.js';
 import { WonderAccountsWidget } from './wonder-accounts-widget.js';
+import { WonderSidebarService } from './wonder-sidebar-service.js';
+import { WonderNavContribution } from './wonder-nav-enhancement.js';
 
 export default new ContainerModule(bind => {
     bind(WonderClientService).toSelf().inSingletonScope();
+    bind(WonderSidebarService).toSelf().inSingletonScope();
 
     bind(WonderGraphWidget).toSelf();
     bind(WidgetFactory).toDynamicValue(({ container }) => ({
@@ -73,12 +77,31 @@ export default new ContainerModule(bind => {
                 canHide: false,
                 initiallyCollapsed: false
             });
+            // The side bar tooltip reads the ViewContainer caption. Keep it in
+            // sync with the active Wonder view (Overview / Accounts / Git) so the
+            // collapsed rail tooltip describes what the tab opens. `updateTitle`
+            // is protected on ViewContainer but is called at runtime via the
+            // part's title-changed signal.
+            type ViewContainerWithTitle = { updateTitle(): void; title: { caption: string } };
+            const titled = viewContainer as unknown as ViewContainerWithTitle;
+            const baseUpdateTitle = titled.updateTitle.bind(viewContainer);
+            titled.updateTitle = (): void => {
+                baseUpdateTitle();
+                const caption = sidebar.title.caption;
+                if (caption && viewContainer.title.caption !== caption) {
+                    viewContainer.title.caption = caption;
+                }
+            };
+            titled.updateTitle();
             return viewContainer;
         }
     })).inSingletonScope();
 
     bindViewContribution(bind, WonderViewContribution);
     bind(FrontendApplicationContribution).toService(WonderViewContribution);
+
+    bind(WonderNavContribution).toSelf().inSingletonScope();
+    bind(FrontendApplicationContribution).toService(WonderNavContribution);
 
     bind(WonderContribution).toSelf().inSingletonScope();
     bind(FrontendApplicationContribution).toService(WonderContribution);

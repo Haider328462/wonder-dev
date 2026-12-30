@@ -57,6 +57,7 @@ import { WonderCommands } from './wonder-commands.js';
 import { WonderGraphWidget } from './wonder-graph-widget.js';
 import { WonderSidebarWidget } from './wonder-sidebar-widget.js';
 import { WonderAccountsWidget } from './wonder-accounts-widget.js';
+import { WonderSidebarService } from './wonder-sidebar-service.js';
 import { describeError, readWorkspaceRoots, relativeToRoot } from './wonder-ui-utils.js';
 
 export const WONDER_VIEW_CONTAINER_ID = 'wonder-container';
@@ -158,6 +159,8 @@ export class WonderContribution implements FrontendApplicationContribution, Comm
     @inject(EditorManager) protected readonly editorManager!: EditorManager;
     @inject(ThemeService) protected readonly themeService!: ThemeService;
     @inject(OpenerService) protected readonly openerService!: OpenerService;
+    @inject(WonderSidebarService) protected readonly sidebarService!: WonderSidebarService;
+    @inject(WonderViewContribution) protected readonly wonderView!: WonderViewContribution;
 
     protected output: OutputChannel | undefined;
     /** Live engine sessions keyed by the canonical root reported by the backend. */
@@ -260,6 +263,21 @@ export class WonderContribution implements FrontendApplicationContribution, Comm
         this.updateStatusBar();
         void this.queueSync().then(() => this.refreshAccountsStatusBar());
         this.scheduleUpdateChecks();
+    }
+
+    async onDidInitializeLayout(): Promise<void> {
+        // Older layouts could restore the separate Accounts panel. Fold it back
+        // into the unified Wonder sidebar on the Accounts view.
+        try {
+            const legacy = this.widgetManager.tryGetWidget<WonderAccountsWidget>(WonderAccountsWidget.ID);
+            if (legacy && legacy.isAttached) {
+                this.sidebarService.setView('accounts');
+                await this.shell.closeWidget(legacy.id);
+                await this.wonderView.openView({ activate: true });
+            }
+        } catch (error) {
+            this.log('warn', `Could not migrate legacy Accounts panel: ${describeError(error)}`);
+        }
     }
 
     onStop(): void {
@@ -746,9 +764,8 @@ export class WonderContribution implements FrontendApplicationContribution, Comm
 
     protected async openAccountsCommand(): Promise<void> {
         try {
-            const widget = await this.widgetManager.getOrCreateWidget<WonderAccountsWidget>(WonderAccountsWidget.ID);
-            await this.shell.addWidget(widget, { area: 'left' });
-            await this.shell.activateWidget(WonderAccountsWidget.ID);
+            this.sidebarService.setView('accounts');
+            await this.wonderView.openView({ activate: true });
         } catch (error) {
             this.notifyError('Could not open Accounts panel', error);
         }

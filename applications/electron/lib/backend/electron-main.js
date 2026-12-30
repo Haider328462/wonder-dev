@@ -128691,9 +128691,9 @@ var init_keymapping = __esm({
   }
 });
 
-// node-file:/mnt/Data/Projects/wonder-dev-suite/wonder-ide/node_modules/native-keymap/build/Release/keymapping.node
+// node-file:/mnt/Data/Personal stuff/Projects/wonder-dev-suite/wonder-ide/node_modules/native-keymap/build/Release/keymapping.node
 var require_keymapping = __commonJS({
-  "node-file:/mnt/Data/Projects/wonder-dev-suite/wonder-ide/node_modules/native-keymap/build/Release/keymapping.node"(exports, module) {
+  "node-file:/mnt/Data/Personal stuff/Projects/wonder-dev-suite/wonder-ide/node_modules/native-keymap/build/Release/keymapping.node"(exports, module) {
     init_keymapping();
     try {
       module.exports = __require(keymapping_default);

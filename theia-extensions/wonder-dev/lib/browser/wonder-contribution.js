@@ -30,6 +30,7 @@ import { WonderCommands } from './wonder-commands.js';
 import { WonderGraphWidget } from './wonder-graph-widget.js';
 import { WonderSidebarWidget } from './wonder-sidebar-widget.js';
 import { WonderAccountsWidget } from './wonder-accounts-widget.js';
+import { WonderSidebarService } from './wonder-sidebar-service.js';
 import { describeError, readWorkspaceRoots, relativeToRoot } from './wonder-ui-utils.js';
 export const WONDER_VIEW_CONTAINER_ID = 'wonder-container';
 export const WONDER_OUTPUT_CHANNEL = 'Wonder Engine';
@@ -199,6 +200,21 @@ let WonderContribution = class WonderContribution {
         this.updateStatusBar();
         void this.queueSync().then(() => this.refreshAccountsStatusBar());
         this.scheduleUpdateChecks();
+    }
+    async onDidInitializeLayout() {
+        // Older layouts could restore the separate Accounts panel. Fold it back
+        // into the unified Wonder sidebar on the Accounts view.
+        try {
+            const legacy = this.widgetManager.tryGetWidget(WonderAccountsWidget.ID);
+            if (legacy && legacy.isAttached) {
+                this.sidebarService.setView('accounts');
+                await this.shell.closeWidget(legacy.id);
+                await this.wonderView.openView({ activate: true });
+            }
+        }
+        catch (error) {
+            this.log('warn', `Could not migrate legacy Accounts panel: ${describeError(error)}`);
+        }
     }
     onStop() {
         this.disposed = true;
@@ -678,9 +694,8 @@ let WonderContribution = class WonderContribution {
     }
     async openAccountsCommand() {
         try {
-            const widget = await this.widgetManager.getOrCreateWidget(WonderAccountsWidget.ID);
-            await this.shell.addWidget(widget, { area: 'left' });
-            await this.shell.activateWidget(WonderAccountsWidget.ID);
+            this.sidebarService.setView('accounts');
+            await this.wonderView.openView({ activate: true });
         }
         catch (error) {
             this.notifyError('Could not open Accounts panel', error);
@@ -1117,6 +1132,12 @@ __decorate([
 __decorate([
     inject(OpenerService)
 ], WonderContribution.prototype, "openerService", void 0);
+__decorate([
+    inject(WonderSidebarService)
+], WonderContribution.prototype, "sidebarService", void 0);
+__decorate([
+    inject(WonderViewContribution)
+], WonderContribution.prototype, "wonderView", void 0);
 WonderContribution = __decorate([
     injectable()
 ], WonderContribution);

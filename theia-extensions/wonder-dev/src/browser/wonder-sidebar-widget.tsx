@@ -10,8 +10,9 @@
 import * as React from '@theia/core/shared/react';
 import { inject, injectable } from '@theia/core/shared/inversify';
 import { Message } from '@theia/core/shared/@lumino/messaging';
-import { codicon, ReactWidget } from '@theia/core/lib/browser';
+import { ApplicationShell, codicon, ReactWidget } from '@theia/core/lib/browser';
 import { CommandService } from '@theia/core/lib/common';
+import { TerminalService } from '@theia/terminal/lib/browser/base/terminal-service';
 import { WorkspaceCommands, WorkspaceService } from '@theia/workspace/lib/browser';
 import {
     ChangesDto,
@@ -28,10 +29,37 @@ import { WonderClientService } from './wonder-client-service.js';
 import { WonderCommands } from './wonder-commands.js';
 import { fmtTime } from './wonder-graph-layout.js';
 import { describeError, usePickedRoot, useWorkspaceRoots } from './wonder-ui-utils.js';
+import {
+    AccountsView,
+    DEFAULT_SWITCH_OPTIONS,
+    GitConfigView,
+    GitSwitchOptions,
+    useAccountsController
+} from './wonder-accounts-ui.js';
+import { WonderSidebarService, WonderSidebarView } from './wonder-sidebar-service.js';
+import { WaIcon } from './wonder-ui-primitives.js';
+
+interface SidebarViewMeta {
+    /** Short label used in the in-sidebar view switcher. */
+    tab: string;
+    /** Widget title (shown by the Theia side panel toolbar as "Wonder: <title>"). */
+    title: string;
+    caption: string;
+    icon: string;
+}
+
+const SIDEBAR_VIEWS: Record<WonderSidebarView, SidebarViewMeta> = {
+    overview: { tab: 'Overview', title: 'Overview', caption: 'Wonder project intelligence and actions', icon: 'dashboard' },
+    accounts: { tab: 'Accounts', title: 'Accounts', caption: 'Git and GitHub accounts for this project', icon: 'account' },
+    git: { tab: 'Git', title: 'Git configuration', caption: 'Identity, GitHub authentication and push preferences', icon: 'git-branch' }
+};
+
+const VIEW_ORDER: WonderSidebarView[] = ['overview', 'accounts', 'git'];
 
 /**
- * Sidebar widget showing project-intelligence status, quick actions, exclusions, recent
- * changes and recent diagnostics. It shares the same backend session as the graph.
+ * Unified Wonder left sidebar: a dedicated view switcher with Overview
+ * (project intelligence), Accounts (Git/GitHub identities) and Git
+ * configuration, sharing one accounts controller so state stays consistent.
  */
 @injectable()
 export class WonderSidebarWidget extends ReactWidget {
@@ -40,14 +68,17 @@ export class WonderSidebarWidget extends ReactWidget {
     constructor(
         @inject(WonderClientService) readonly client: WonderClientService,
         @inject(WorkspaceService) readonly workspaceService: WorkspaceService,
-        @inject(CommandService) readonly commandService: CommandService
+        @inject(CommandService) readonly commandService: CommandService,
+        @inject(ApplicationShell) readonly shell: ApplicationShell,
+        @inject(TerminalService) readonly terminal: TerminalService,
+        @inject(WonderSidebarService) readonly sidebarService: WonderSidebarService
     ) {
         super();
         this.scrollOptions = undefined;
         this.id = WonderSidebarWidget.ID;
         this.title.label = 'Overview';
         this.title.caption = 'Wonder project overview';
-        this.title.iconClass = codicon('type-hierarchy');
+        this.title.iconClass = codicon('graph');
         this.title.closable = false;
         this.addClass('wonder-sidebar-widget');
     }
@@ -77,7 +108,187 @@ const WonderSidebarHost: React.FC<{ widget: WonderSidebarWidget }> = ({ widget }
 };
 WonderSidebarHost.displayName = 'WonderSidebarHost';
 
-const WonderSidebarPanel: React.FC<{ widget: WonderSidebarWidget; root: string | undefined; roots: string[]; onSelectRoot: (root: string) => void }> = ({ widget, root, roots, onSelectRoot }) => {
+const ViewSwitcher: React.FC<{
+    view: WonderSidebarView;
+    onChange: (view: WonderSidebarView) => void;
+}> = ({ view, onChange }) => {
+    const onKeyDown = (event: React.KeyboardEvent<HTMLDivElement>): void => {
+        let nextIndex: number | undefined;
+        const index = VIEW_ORDER.indexOf(view);
+        if (event.key === 'ArrowRight' || event.key === 'ArrowDown') {
+            nextIndex = (index + 1) % VIEW_ORDER.length;
+        } else if (event.key === 'ArrowLeft' || event.key === 'ArrowUp') {
+            nextIndex = (index - 1 + VIEW_ORDER.length) % VIEW_ORDER.length;
+        } else if (event.key === 'Home') {
+            nextIndex = 0;
+        } else if (event.key === 'End') {
+            nextIndex = VIEW_ORDER.length - 1;
+        }
+        if (nextIndex === undefined) {
+            return;
+        }
+        event.preventDefault();
+        const next = VIEW_ORDER[nextIndex];
+        onChange(next);
+        const buttons = event.currentTarget.querySelectorAll<HTMLButtonElement>('[role="tab"]');
+        buttons[nextIndex]?.focus();
+    };
+
+    return (
+        <div className="wa-view-tabs" role="tablist" aria-label="Wonder sidebar views" onKeyDown={onKeyDown}>
+            {VIEW_ORDER.map(candidate => {
+                const meta = SIDEBAR_VIEWS[candidate];
+                const active = candidate === view;
+                return (
+                    <button
+                        key={candidate}
+                        type="button"
+                        role="tab"
+                        id={`wa-view-tab-${candidate}`}
+                        aria-selected={active}
+                        aria-controls={`wa-view-panel-${candidate}`}
+                        tabIndex={active ? 0 : -1}
+                        data-wa-view={candidate}
+                        className={`wa-view-tab${active ? ' is-active' : ''}`}
+                        title={meta.caption}
+                        onClick={() => onChange(candidate)}
+                    >
+                        <WaIcon name={meta.icon} className="wa-view-tab-icon" />
+                        <span className="wa-view-tab-label">{meta.tab}</span>
+                    </button>
+                );
+            })}
+        </div>
+    );
+};
+ViewSwitcher.displayName = 'ViewSwitcher';
+
+const SidebarNoRoot: React.FC<{ icon: string; title: string; message: string; widget: WonderSidebarWidget }> = ({
+    icon,
+    title,
+    message,
+    widget
+}) => (
+    <div className="wa-empty-card wonder-sidebar-empty">
+        <span className="wa-empty-icon"><WaIcon name={icon} /></span>
+        <strong>{title}</strong>
+        <p>{message}</p>
+        <button
+            type="button"
+            className="wonder-btn wa-btn wa-btn-primary"
+            onClick={() => {
+                void widget.commandService.executeCommand(WorkspaceCommands.OPEN_FOLDER.id).catch(() => undefined);
+            }}
+        >
+            Open Folder…
+        </button>
+    </div>
+);
+SidebarNoRoot.displayName = 'SidebarNoRoot';
+
+const WonderSidebarPanel: React.FC<{
+    widget: WonderSidebarWidget;
+    root: string | undefined;
+    roots: string[];
+    onSelectRoot: (root: string) => void;
+}> = ({ widget, root, roots, onSelectRoot }) => {
+    const [view, setView] = React.useState<WonderSidebarView>(() => widget.sidebarService.getView());
+    const [gitOptions, setGitOptions] = React.useState<GitSwitchOptions>(DEFAULT_SWITCH_OPTIONS);
+
+    React.useEffect(() => widget.sidebarService.onViewChanged(setView), [widget.sidebarService]);
+
+    const changeView = React.useCallback((next: WonderSidebarView) => {
+        widget.sidebarService.setView(next);
+    }, [widget.sidebarService]);
+
+    React.useEffect(() => {
+        const meta = SIDEBAR_VIEWS[view];
+        if (widget.title.label !== meta.title) {
+            widget.title.label = meta.title;
+        }
+        if (widget.title.caption !== meta.caption) {
+            widget.title.caption = meta.caption;
+        }
+    }, [view, widget]);
+
+    const controller = useAccountsController({
+        client: widget.client,
+        workspaceRoot: root,
+        shell: widget.shell,
+        terminal: widget.terminal
+    });
+
+    return (
+        <div className="wonder-sidebar-root wa-shell">
+            <ViewSwitcher view={view} onChange={changeView} />
+            <div
+                className="wa-sidebar-scroll"
+                role="tabpanel"
+                id={`wa-view-panel-${view}`}
+                aria-labelledby={`wa-view-tab-${view}`}
+            >
+                {view === 'overview' && (
+                    root ? (
+                        <OverviewView
+                            widget={widget}
+                            root={root}
+                            roots={roots}
+                            onSelectRoot={onSelectRoot}
+                        />
+                    ) : (
+                        <SidebarNoRoot
+                            icon="graph"
+                            title="No folder open"
+                            message="Open a folder to see project intelligence from the Wonder engine."
+                            widget={widget}
+                        />
+                    )
+                )}
+                {view === 'accounts' && (
+                    root ? (
+                        <AccountsView
+                            controller={controller}
+                            options={gitOptions}
+                            onOpenGitConfig={() => changeView('git')}
+                        />
+                    ) : (
+                        <SidebarNoRoot
+                            icon="account"
+                            title="No folder open"
+                            message="Open a folder to manage Git and GitHub accounts for the project."
+                            widget={widget}
+                        />
+                    )
+                )}
+                {view === 'git' && (
+                    root ? (
+                        <GitConfigView
+                            controller={controller}
+                            options={gitOptions}
+                            onOptionsChange={setGitOptions}
+                            onOpenAccounts={() => changeView('accounts')}
+                        />
+                    ) : (
+                        <SidebarNoRoot
+                            icon="git-branch"
+                            title="No folder open"
+                            message="Open a folder to configure Git identity, GitHub authentication and push preferences."
+                            widget={widget}
+                        />
+                    )
+                )}
+            </div>
+        </div>
+    );
+};
+WonderSidebarPanel.displayName = 'WonderSidebarPanel';
+
+const OverviewView: React.FC<{
+    widget: WonderSidebarWidget;
+    root: string;
+    roots: string[];
+    onSelectRoot: (root: string) => void;
+}> = ({ widget, root, roots, onSelectRoot }) => {
     const { client, commandService } = widget;
     const [status, setStatus] = React.useState<StatusDto | undefined>(undefined);
     const [statusError, setStatusError] = React.useState<string | null>(null);
@@ -296,23 +507,6 @@ const WonderSidebarPanel: React.FC<{ widget: WonderSidebarWidget; root: string |
         void commandService.executeCommand(id).catch(() => undefined);
     };
 
-    if (!root) {
-        return (
-            <div className="wonder-sidebar-root">
-                <div className="wonder-sidebar-empty">
-                    <p className="wonder-muted">Open a folder to see project intelligence from the Wonder engine.</p>
-                    <button
-                        type="button"
-                        className="wonder-btn"
-                        onClick={() => runCommand(WorkspaceCommands.OPEN_FOLDER.id)}
-                    >
-                        Open Folder…
-                    </button>
-                </div>
-            </div>
-        );
-    }
-
     const fresh = freshnessDisplay(status?.freshness);
     const segments = root.split('/').filter(Boolean);
     const projectName = segments.length > 0 ? segments[segments.length - 1] : root;
@@ -320,11 +514,11 @@ const WonderSidebarPanel: React.FC<{ widget: WonderSidebarWidget; root: string |
     const chipTone = status ? fresh.tone : statusError ? 'bad' : 'warn';
 
     return (
-        <div className="wonder-sidebar-root">
-            <div className="wonder-side-header">
+        <div className="wa-overview">
+            <div className="wonder-side-header wa-overview-head">
                 {roots.length > 1 ? (
                     <select
-                        className="wonder-select wonder-root-picker"
+                        className="wonder-select wonder-root-picker wa-select"
                         value={root}
                         aria-label="Workspace folder"
                         title={root}
@@ -337,9 +531,9 @@ const WonderSidebarPanel: React.FC<{ widget: WonderSidebarWidget; root: string |
                         ))}
                     </select>
                 ) : (
-                    <span className="wonder-side-project mono" title={root}>{projectName}</span>
+                    <span className="wonder-side-project mono wa-project" title={root}>{projectName}</span>
                 )}
-                <span className={`wonder-chip wonder-chip-${chipTone}`}>{chipText}</span>
+                <span className={`wonder-chip wonder-chip-${chipTone} wa-status-chip`}>{chipText}</span>
             </div>
             {engineState && engineState.state !== 'ready' && (
                 <p className="wonder-muted wonder-side-note">
@@ -349,11 +543,11 @@ const WonderSidebarPanel: React.FC<{ widget: WonderSidebarWidget; root: string |
                 </p>
             )}
             {statusError && (
-                <div className="wonder-card wonder-error-card">
+                <div className="wonder-card wonder-error-card wa-error-card">
                     <p className="wonder-error wonder-small">{statusError}</p>
                     <button
                         type="button"
-                        className="wonder-btn wonder-btn-ghost"
+                        className="wonder-btn wonder-btn-ghost wa-btn wa-btn-ghost wa-btn-sm"
                         onClick={() => setReloadTick(tick => tick + 1)}
                         disabled={loading}
                     >
@@ -361,50 +555,80 @@ const WonderSidebarPanel: React.FC<{ widget: WonderSidebarWidget; root: string |
                     </button>
                 </div>
             )}
-            <div className="wonder-stats">
-                <div className="wonder-stat">
-                    <span className="wonder-stat-value">{status ? status.nodes.toLocaleString() : '—'}</span>
-                    <span className="wonder-muted wonder-small">Nodes</span>
+            <div className="wonder-stats wa-stats">
+                <div className="wonder-stat wa-stat">
+                    <span className="wonder-stat-value wa-stat-value">{status ? status.nodes.toLocaleString() : '—'}</span>
+                    <span className="wonder-muted wonder-small wa-stat-label">Nodes</span>
                 </div>
-                <div className="wonder-stat">
-                    <span className="wonder-stat-value">{status ? status.excludedSeen.toLocaleString() : '—'}</span>
-                    <span className="wonder-muted wonder-small">Excluded</span>
+                <div className="wonder-stat wa-stat">
+                    <span className="wonder-stat-value wa-stat-value">{status ? status.excludedSeen.toLocaleString() : '—'}</span>
+                    <span className="wonder-muted wonder-small wa-stat-label">Excluded</span>
                 </div>
-                <div className="wonder-stat">
-                    <span className="wonder-stat-value">{status ? status.watchedDirs.toLocaleString() : '—'}</span>
-                    <span className="wonder-muted wonder-small">Watched folders</span>
+                <div className="wonder-stat wa-stat">
+                    <span className="wonder-stat-value wa-stat-value">{status ? status.watchedDirs.toLocaleString() : '—'}</span>
+                    <span className="wonder-muted wonder-small wa-stat-label">Watched folders</span>
                 </div>
-                <div className="wonder-stat">
-                    <span className="wonder-stat-value">{status ? status.generation.toLocaleString() : '—'}</span>
-                    <span className="wonder-muted wonder-small">Generation</span>
+                <div className="wonder-stat wa-stat">
+                    <span className="wonder-stat-value wa-stat-value">{status ? status.generation.toLocaleString() : '—'}</span>
+                    <span className="wonder-muted wonder-small wa-stat-label">Generation</span>
                 </div>
             </div>
-            <div className="wonder-side-actions wonder-actions-primary">
-                <button type="button" className="wonder-btn" onClick={() => runCommand(WonderCommands.OPEN_GRAPH.id)}>
-                    Open Wonder Graph
+            <div className="wonder-side-actions wonder-actions-primary wa-actions-primary">
+                <button
+                    type="button"
+                    className="wonder-btn wa-btn wa-btn-primary wa-block-btn"
+                    onClick={() => runCommand(WonderCommands.OPEN_GRAPH.id)}
+                >
+                    <WaIcon name="graph" />
+                    <span>Open Wonder Graph</span>
                 </button>
             </div>
-            <div className="wonder-side-actions">
-                <button type="button" className="wonder-btn wonder-btn-ghost" onClick={() => runCommand(WonderCommands.RESCAN.id)}>
-                    Rescan
+            <div className="wonder-side-actions wa-actions-list">
+                <button
+                    type="button"
+                    className="wonder-btn wonder-btn-ghost wa-btn wa-btn-quiet"
+                    onClick={() => runCommand(WonderCommands.RESCAN.id)}
+                >
+                    <WaIcon name="refresh" />
+                    <span>Rescan</span>
                 </button>
-                <button type="button" className="wonder-btn wonder-btn-ghost" onClick={() => runCommand(WonderCommands.EXPORT_SNAPSHOT.id)}>
-                    Export Snapshot…
+                <button
+                    type="button"
+                    className="wonder-btn wonder-btn-ghost wa-btn wa-btn-quiet"
+                    onClick={() => runCommand(WonderCommands.EXPORT_SNAPSHOT.id)}
+                >
+                    <WaIcon name="cloud-download" />
+                    <span>Export Snapshot…</span>
                 </button>
-                <button type="button" className="wonder-btn wonder-btn-ghost" onClick={() => runCommand(WonderCommands.EXPLAIN_EXCLUSION.id)}>
-                    Explain Exclusion…
+                <button
+                    type="button"
+                    className="wonder-btn wonder-btn-ghost wa-btn wa-btn-quiet"
+                    onClick={() => runCommand(WonderCommands.EXPLAIN_EXCLUSION.id)}
+                >
+                    <WaIcon name="question" />
+                    <span>Explain Exclusion…</span>
                 </button>
-                <button type="button" className="wonder-btn wonder-btn-ghost" onClick={() => runCommand(WonderCommands.SHOW_DIAGNOSTICS.id)}>
-                    Show Diagnostics
+                <button
+                    type="button"
+                    className="wonder-btn wonder-btn-ghost wa-btn wa-btn-quiet"
+                    onClick={() => runCommand(WonderCommands.SHOW_DIAGNOSTICS.id)}
+                >
+                    <WaIcon name="output" />
+                    <span>Show Diagnostics</span>
                 </button>
-                <button type="button" className="wonder-btn wonder-btn-ghost" onClick={() => runCommand(WonderCommands.RESTART_ENGINE.id)}>
-                    Restart Engine
+                <button
+                    type="button"
+                    className="wonder-btn wonder-btn-ghost wa-btn wa-btn-quiet"
+                    onClick={() => runCommand(WonderCommands.RESTART_ENGINE.id)}
+                >
+                    <WaIcon name="debug-restart" />
+                    <span>Restart Engine</span>
                 </button>
             </div>
             {exclusions && (
-                <div className="wonder-section">
-                    <h3 className="wonder-side-subtitle">Exclusions</h3>
-                    <p className="wonder-muted wonder-small">
+                <div className="wonder-section wa-section">
+                    <h3 className="wonder-side-subtitle wa-section-title">Exclusions</h3>
+                    <p className="wonder-muted wonder-small wa-section-copy">
                         .mapignore: {exclusions.mapignore ? 'found' : 'none'} · .gitignore:{' '}
                         {exclusions.gitignore ? (exclusions.respectGitignore ? 'respected' : 'present (not applied)') : 'none'} ·{' '}
                         {exclusions.excludedSeen.toLocaleString()} paths skipped in the last scan
@@ -412,12 +636,12 @@ const WonderSidebarPanel: React.FC<{ widget: WonderSidebarWidget; root: string |
                 </div>
             )}
             {exclusionsError && <p className="wonder-error wonder-small">{exclusionsError}</p>}
-            <div className="wonder-section">
-                <h3 className="wonder-side-subtitle">Resolution</h3>
+            <div className="wonder-section wa-section">
+                <h3 className="wonder-side-subtitle wa-section-title">Resolution</h3>
                 {resolutionError ? (
                     <p className="wonder-error wonder-small">{resolutionError}</p>
                 ) : resolution ? (
-                    <p className="wonder-muted wonder-small">
+                    <p className="wonder-muted wonder-small wa-section-copy">
                         {resolution.features.length > 0
                             ? resolution.features.join(' · ')
                             : 'structural only'}
@@ -429,12 +653,12 @@ const WonderSidebarPanel: React.FC<{ widget: WonderSidebarWidget; root: string |
                     <p className="wonder-muted wonder-small">Loading…</p>
                 )}
             </div>
-            <div className="wonder-section">
-                <h3 className="wonder-side-subtitle">Recent changes</h3>
+            <div className="wonder-section wa-section">
+                <h3 className="wonder-side-subtitle wa-section-title">Recent changes</h3>
                 {changesError ? (
                     <p className="wonder-error wonder-small">{changesError}</p>
                 ) : changes && changes.changes.length > 0 ? (
-                    <ul className="wonder-list">
+                    <ul className="wonder-list wa-list">
                         {changes.changes.slice(0, 6).map((change, index) => {
                             const parts: string[] = [];
                             if (change.added.length > 0) {
@@ -459,14 +683,14 @@ const WonderSidebarPanel: React.FC<{ widget: WonderSidebarWidget; root: string |
                     <p className="wonder-muted wonder-small">No changes since the first scan.</p>
                 )}
             </div>
-            <div className="wonder-section">
-                <h3 className="wonder-side-subtitle">Diagnostics</h3>
+            <div className="wonder-section wa-section">
+                <h3 className="wonder-side-subtitle wa-section-title">Diagnostics</h3>
                 {diagMeta?.watcherError && <p className="wonder-error wonder-small">{diagMeta.watcherError}</p>}
                 {diagMeta?.engineError && <p className="wonder-error wonder-small">{diagMeta.engineError}</p>}
                 {diagnosticsError ? (
                     <p className="wonder-error wonder-small">{diagnosticsError}</p>
                 ) : diagnostics.length > 0 ? (
-                    <ul className="wonder-list">
+                    <ul className="wonder-list wa-list">
                         {diagnostics.slice(0, 6).map((item, index) => (
                             <li key={`${item.atMs}-${index}`}>
                                 <span className="wonder-muted">{fmtTime(item.atMs)}</span>{' '}
@@ -481,7 +705,7 @@ const WonderSidebarPanel: React.FC<{ widget: WonderSidebarWidget; root: string |
         </div>
     );
 };
-WonderSidebarPanel.displayName = 'WonderSidebarPanel';
+OverviewView.displayName = 'OverviewView';
 
 function sameRoot(a: string, b: string): boolean {
     const trim = (value: string) => value.length > 1 && value.endsWith('/') ? value.slice(0, -1) : value;

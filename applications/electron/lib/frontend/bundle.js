@@ -249371,18 +249371,18 @@ ${JSON.stringify(message, null, 4)}`);
           return "object" === typeof object && null !== object && object.$$typeof === REACT_ELEMENT_TYPE;
         }
         __name(isValidElement2, "isValidElement");
-        var React77 = require_react(), REACT_ELEMENT_TYPE = /* @__PURE__ */ Symbol.for("react.transitional.element"), REACT_PORTAL_TYPE = /* @__PURE__ */ Symbol.for("react.portal"), REACT_FRAGMENT_TYPE = /* @__PURE__ */ Symbol.for("react.fragment"), REACT_STRICT_MODE_TYPE = /* @__PURE__ */ Symbol.for("react.strict_mode"), REACT_PROFILER_TYPE = /* @__PURE__ */ Symbol.for("react.profiler"), REACT_CONSUMER_TYPE = /* @__PURE__ */ Symbol.for("react.consumer"), REACT_CONTEXT_TYPE = /* @__PURE__ */ Symbol.for("react.context"), REACT_FORWARD_REF_TYPE = /* @__PURE__ */ Symbol.for("react.forward_ref"), REACT_SUSPENSE_TYPE = /* @__PURE__ */ Symbol.for("react.suspense"), REACT_SUSPENSE_LIST_TYPE = /* @__PURE__ */ Symbol.for("react.suspense_list"), REACT_MEMO_TYPE = /* @__PURE__ */ Symbol.for("react.memo"), REACT_LAZY_TYPE = /* @__PURE__ */ Symbol.for("react.lazy"), REACT_ACTIVITY_TYPE = /* @__PURE__ */ Symbol.for("react.activity"), REACT_VIEW_TRANSITION_TYPE = /* @__PURE__ */ Symbol.for("react.view_transition"), REACT_CLIENT_REFERENCE = /* @__PURE__ */ Symbol.for("react.client.reference"), ReactSharedInternals = React77.__CLIENT_INTERNALS_DO_NOT_USE_OR_WARN_USERS_THEY_CANNOT_UPGRADE, hasOwnProperty6 = Object.prototype.hasOwnProperty, isArrayImpl = Array.isArray, createTask = console.createTask ? console.createTask : function() {
+        var React79 = require_react(), REACT_ELEMENT_TYPE = /* @__PURE__ */ Symbol.for("react.transitional.element"), REACT_PORTAL_TYPE = /* @__PURE__ */ Symbol.for("react.portal"), REACT_FRAGMENT_TYPE = /* @__PURE__ */ Symbol.for("react.fragment"), REACT_STRICT_MODE_TYPE = /* @__PURE__ */ Symbol.for("react.strict_mode"), REACT_PROFILER_TYPE = /* @__PURE__ */ Symbol.for("react.profiler"), REACT_CONSUMER_TYPE = /* @__PURE__ */ Symbol.for("react.consumer"), REACT_CONTEXT_TYPE = /* @__PURE__ */ Symbol.for("react.context"), REACT_FORWARD_REF_TYPE = /* @__PURE__ */ Symbol.for("react.forward_ref"), REACT_SUSPENSE_TYPE = /* @__PURE__ */ Symbol.for("react.suspense"), REACT_SUSPENSE_LIST_TYPE = /* @__PURE__ */ Symbol.for("react.suspense_list"), REACT_MEMO_TYPE = /* @__PURE__ */ Symbol.for("react.memo"), REACT_LAZY_TYPE = /* @__PURE__ */ Symbol.for("react.lazy"), REACT_ACTIVITY_TYPE = /* @__PURE__ */ Symbol.for("react.activity"), REACT_VIEW_TRANSITION_TYPE = /* @__PURE__ */ Symbol.for("react.view_transition"), REACT_CLIENT_REFERENCE = /* @__PURE__ */ Symbol.for("react.client.reference"), ReactSharedInternals = React79.__CLIENT_INTERNALS_DO_NOT_USE_OR_WARN_USERS_THEY_CANNOT_UPGRADE, hasOwnProperty6 = Object.prototype.hasOwnProperty, isArrayImpl = Array.isArray, createTask = console.createTask ? console.createTask : function() {
           return null;
         };
-        React77 = {
+        React79 = {
           react_stack_bottom_frame: /* @__PURE__ */ __name(function(callStackForError) {
             return callStackForError();
           }, "react_stack_bottom_frame")
         };
         var specialPropKeyWarningShown;
         var didWarnAboutElementRef = {};
-        var unknownOwnerDebugStack = React77.react_stack_bottom_frame.bind(
-          React77,
+        var unknownOwnerDebugStack = React79.react_stack_bottom_frame.bind(
+          React79,
           UnknownOwner
         )();
         var unknownOwnerDebugTask = createTask(getTaskName(UnknownOwner));
@@ -249939,7 +249939,7 @@ ${JSON.stringify(message, null, 4)}`);
         }
         __name(resolveDispatcher, "resolveDispatcher");
         "undefined" !== typeof __REACT_DEVTOOLS_GLOBAL_HOOK__ && "function" === typeof __REACT_DEVTOOLS_GLOBAL_HOOK__.registerInternalModuleStart && __REACT_DEVTOOLS_GLOBAL_HOOK__.registerInternalModuleStart(Error());
-        var React77 = require_react(), Internals = {
+        var React79 = require_react(), Internals = {
           d: {
             f: noop6,
             r: /* @__PURE__ */ __name(function() {
@@ -249957,7 +249957,7 @@ ${JSON.stringify(message, null, 4)}`);
           },
           p: 0,
           findDOMNode: null
-        }, REACT_PORTAL_TYPE = /* @__PURE__ */ Symbol.for("react.portal"), REACT_RECOVERABLE_TYPE = /* @__PURE__ */ Symbol.for("react.recoverable"), REACT_OPTIMISTIC_KEY = /* @__PURE__ */ Symbol.for("react.optimistic_key"), ReactSharedInternals = React77.__CLIENT_INTERNALS_DO_NOT_USE_OR_WARN_USERS_THEY_CANNOT_UPGRADE;
+        }, REACT_PORTAL_TYPE = /* @__PURE__ */ Symbol.for("react.portal"), REACT_RECOVERABLE_TYPE = /* @__PURE__ */ Symbol.for("react.recoverable"), REACT_OPTIMISTIC_KEY = /* @__PURE__ */ Symbol.for("react.optimistic_key"), ReactSharedInternals = React79.__CLIENT_INTERNALS_DO_NOT_USE_OR_WARN_USERS_THEY_CANNOT_UPGRADE;
         "function" === typeof Map && null != Map.prototype && "function" === typeof Map.prototype.forEach && "function" === typeof Set && null != Set.prototype && "function" === typeof Set.prototype.clear && "function" === typeof Set.prototype.forEach || console.error(
           "React depends on Map and Set built-in types. Make sure that you load a polyfill in older browsers. https://reactjs.org/link/react-polyfills"
         );
@@ -251758,7 +251758,7 @@ ${JSON.stringify(message, null, 4)}`);
         }
         __name(setDefaultValue, "setDefaultValue");
         function validateOptionProps(element2, props) {
-          null == props.value && ("object" === typeof props.children && null !== props.children ? React77.Children.forEach(props.children, function(child) {
+          null == props.value && ("object" === typeof props.children && null !== props.children ? React79.Children.forEach(props.children, function(child) {
             null == child || "string" === typeof child || "number" === typeof child || "bigint" === typeof child || didWarnInvalidChild || (didWarnInvalidChild = true, console.error(
               "Cannot infer the option value of complex children. Pass a `value` prop or use a plain string as children to <option>."
             ));
@@ -269625,11 +269625,11 @@ ${JSON.stringify(message, null, 4)}`);
         }
         __name(warnIfReactDOMContainerInDEV, "warnIfReactDOMContainerInDEV");
         "undefined" !== typeof __REACT_DEVTOOLS_GLOBAL_HOOK__ && "function" === typeof __REACT_DEVTOOLS_GLOBAL_HOOK__.registerInternalModuleStart && __REACT_DEVTOOLS_GLOBAL_HOOK__.registerInternalModuleStart(Error());
-        var Scheduler = require_scheduler(), React77 = require_react(), ReactDOM2 = require_react_dom(), searchTarget = null, searchBoundary = null, assign2 = Object.assign, REACT_LEGACY_ELEMENT_TYPE = /* @__PURE__ */ Symbol.for("react.element"), REACT_ELEMENT_TYPE = /* @__PURE__ */ Symbol.for("react.transitional.element"), REACT_PORTAL_TYPE = /* @__PURE__ */ Symbol.for("react.portal"), REACT_FRAGMENT_TYPE = /* @__PURE__ */ Symbol.for("react.fragment"), REACT_STRICT_MODE_TYPE = /* @__PURE__ */ Symbol.for("react.strict_mode"), REACT_PROFILER_TYPE = /* @__PURE__ */ Symbol.for("react.profiler"), REACT_CONSUMER_TYPE = /* @__PURE__ */ Symbol.for("react.consumer"), REACT_CONTEXT_TYPE = /* @__PURE__ */ Symbol.for("react.context"), REACT_FORWARD_REF_TYPE = /* @__PURE__ */ Symbol.for("react.forward_ref"), REACT_SUSPENSE_TYPE = /* @__PURE__ */ Symbol.for("react.suspense"), REACT_SUSPENSE_LIST_TYPE = /* @__PURE__ */ Symbol.for("react.suspense_list"), REACT_MEMO_TYPE = /* @__PURE__ */ Symbol.for("react.memo"), REACT_LAZY_TYPE = /* @__PURE__ */ Symbol.for("react.lazy");
+        var Scheduler = require_scheduler(), React79 = require_react(), ReactDOM2 = require_react_dom(), searchTarget = null, searchBoundary = null, assign2 = Object.assign, REACT_LEGACY_ELEMENT_TYPE = /* @__PURE__ */ Symbol.for("react.element"), REACT_ELEMENT_TYPE = /* @__PURE__ */ Symbol.for("react.transitional.element"), REACT_PORTAL_TYPE = /* @__PURE__ */ Symbol.for("react.portal"), REACT_FRAGMENT_TYPE = /* @__PURE__ */ Symbol.for("react.fragment"), REACT_STRICT_MODE_TYPE = /* @__PURE__ */ Symbol.for("react.strict_mode"), REACT_PROFILER_TYPE = /* @__PURE__ */ Symbol.for("react.profiler"), REACT_CONSUMER_TYPE = /* @__PURE__ */ Symbol.for("react.consumer"), REACT_CONTEXT_TYPE = /* @__PURE__ */ Symbol.for("react.context"), REACT_FORWARD_REF_TYPE = /* @__PURE__ */ Symbol.for("react.forward_ref"), REACT_SUSPENSE_TYPE = /* @__PURE__ */ Symbol.for("react.suspense"), REACT_SUSPENSE_LIST_TYPE = /* @__PURE__ */ Symbol.for("react.suspense_list"), REACT_MEMO_TYPE = /* @__PURE__ */ Symbol.for("react.memo"), REACT_LAZY_TYPE = /* @__PURE__ */ Symbol.for("react.lazy");
         /* @__PURE__ */ Symbol.for("react.scope");
         var REACT_ACTIVITY_TYPE = /* @__PURE__ */ Symbol.for("react.activity"), REACT_LEGACY_HIDDEN_TYPE = /* @__PURE__ */ Symbol.for("react.legacy_hidden");
         /* @__PURE__ */ Symbol.for("react.tracing_marker");
-        var REACT_MEMO_CACHE_SENTINEL = /* @__PURE__ */ Symbol.for("react.memo_cache_sentinel"), REACT_VIEW_TRANSITION_TYPE = /* @__PURE__ */ Symbol.for("react.view_transition"), REACT_RECOVERABLE_TYPE = /* @__PURE__ */ Symbol.for("react.recoverable"), MAYBE_ITERATOR_SYMBOL = Symbol.iterator, REACT_CLIENT_REFERENCE = /* @__PURE__ */ Symbol.for("react.client.reference"), isArrayImpl = Array.isArray, ReactSharedInternals = React77.__CLIENT_INTERNALS_DO_NOT_USE_OR_WARN_USERS_THEY_CANNOT_UPGRADE, ReactDOMSharedInternals = ReactDOM2.__DOM_INTERNALS_DO_NOT_USE_OR_WARN_USERS_THEY_CANNOT_UPGRADE, NotPending = Object.freeze({
+        var REACT_MEMO_CACHE_SENTINEL = /* @__PURE__ */ Symbol.for("react.memo_cache_sentinel"), REACT_VIEW_TRANSITION_TYPE = /* @__PURE__ */ Symbol.for("react.view_transition"), REACT_RECOVERABLE_TYPE = /* @__PURE__ */ Symbol.for("react.recoverable"), MAYBE_ITERATOR_SYMBOL = Symbol.iterator, REACT_CLIENT_REFERENCE = /* @__PURE__ */ Symbol.for("react.client.reference"), isArrayImpl = Array.isArray, ReactSharedInternals = React79.__CLIENT_INTERNALS_DO_NOT_USE_OR_WARN_USERS_THEY_CANNOT_UPGRADE, ReactDOMSharedInternals = ReactDOM2.__DOM_INTERNALS_DO_NOT_USE_OR_WARN_USERS_THEY_CANNOT_UPGRADE, NotPending = Object.freeze({
           pending: false,
           data: null,
           method: null,
@@ -272821,7 +272821,7 @@ ${JSON.stringify(message, null, 4)}`);
           }
         };
         (function() {
-          var isomorphicReactPackageVersion = React77.version;
+          var isomorphicReactPackageVersion = React79.version;
           if ("19.3.1" !== isomorphicReactPackageVersion)
             throw Error(
               'Incompatible React versions: The "react" and "react-dom" packages must have the exact same version. Instead got:\n  - react:      ' + (isomorphicReactPackageVersion + "\n  - react-dom:  19.3.1\nLearn more: https://react.dev/warnings/version-mismatch")
@@ -300057,7 +300057,7 @@ ${error3}`);
           var ContextProvider = REACT_PROVIDER_TYPE;
           var Element2 = REACT_ELEMENT_TYPE;
           var ForwardRef = REACT_FORWARD_REF_TYPE;
-          var Fragment29 = REACT_FRAGMENT_TYPE;
+          var Fragment30 = REACT_FRAGMENT_TYPE;
           var Lazy2 = REACT_LAZY_TYPE;
           var Memo = REACT_MEMO_TYPE;
           var Portal = REACT_PORTAL_TYPE;
@@ -300129,7 +300129,7 @@ ${error3}`);
           exports7.ContextProvider = ContextProvider;
           exports7.Element = Element2;
           exports7.ForwardRef = ForwardRef;
-          exports7.Fragment = Fragment29;
+          exports7.Fragment = Fragment30;
           exports7.Lazy = Lazy2;
           exports7.Memo = Memo;
           exports7.Portal = Portal;
@@ -773939,6 +773939,12 @@ ${this.description}`;
     }
   });
 
+  // ../../theia-extensions/wonder-dev/src/browser/style/wonder-soft-aether.css
+  var init_wonder_soft_aether = __esm({
+    "../../theia-extensions/wonder-dev/src/browser/style/wonder-soft-aether.css"() {
+    }
+  });
+
   // ../../theia-extensions/wonder-dev/lib/common/wonder-protocol.js
   function errorCodeName(code) {
     var _a4;
@@ -777722,26 +777728,1303 @@ ${this.description}`;
     }
   });
 
+  // ../../theia-extensions/wonder-dev/lib/browser/wonder-ui-primitives.js
+  function initialsOf(name2) {
+    const parts2 = name2.trim().split(/\s+/).filter(Boolean);
+    if (parts2.length === 0) {
+      return "?";
+    }
+    if (parts2.length === 1) {
+      return parts2[0].slice(0, 2).toUpperCase();
+    }
+    return `${parts2[0][0]}${parts2[parts2.length - 1][0]}`.toUpperCase();
+  }
+  function avatarTone(name2) {
+    let hash3 = 0;
+    for (let i5 = 0; i5 < name2.length; i5++) {
+      hash3 = hash3 * 31 + name2.charCodeAt(i5) | 0;
+    }
+    return Math.abs(hash3) % 4;
+  }
+  function formatAccountDate(seconds) {
+    if (!Number.isFinite(seconds) || seconds <= 0) {
+      return "Unknown";
+    }
+    try {
+      return new Date(seconds * 1e3).toLocaleDateString(void 0, { year: "numeric", month: "short", day: "numeric" });
+    } catch (_a4) {
+      return "Unknown";
+    }
+  }
+  var React75, import_react_dom3, WaIcon, WaAvatar, WaAlert, WaSwitch, WaModal;
+  var init_wonder_ui_primitives = __esm({
+    "../../theia-extensions/wonder-dev/lib/browser/wonder-ui-primitives.js"() {
+      init_Buffer();
+      React75 = __toESM(require_react2(), 1);
+      import_react_dom3 = __toESM(require_react_dom2(), 1);
+      init_browser3();
+      WaIcon = /* @__PURE__ */ __name(({ name: name2, className: className2 }) => React75.createElement("span", { className: `${codicon(name2)}${className2 ? ` ${className2}` : ""}`, "aria-hidden": "true" }), "WaIcon");
+      WaIcon.displayName = "WaIcon";
+      __name(initialsOf, "initialsOf");
+      __name(avatarTone, "avatarTone");
+      WaAvatar = /* @__PURE__ */ __name(({ name: name2, size: size3 = "md", className: className2 }) => React75.createElement("span", { className: `wa-avatar wa-avatar-${size3} wa-avatar-tone-${avatarTone(name2)}${className2 ? ` ${className2}` : ""}`, "aria-hidden": "true" }, initialsOf(name2)), "WaAvatar");
+      WaAvatar.displayName = "WaAvatar";
+      WaAlert = /* @__PURE__ */ __name(({ tone, children, icon, className: className2 }) => {
+        const defaultIcon = tone === "error" || tone === "warning" ? "warning" : tone === "success" ? "check" : "info";
+        return React75.createElement(
+          "div",
+          { className: `wa-alert wa-alert-${tone}${className2 ? ` ${className2}` : ""}`, role: tone === "error" ? "alert" : "status" },
+          React75.createElement(WaIcon, { name: icon !== null && icon !== void 0 ? icon : defaultIcon, className: "wa-alert-icon" }),
+          React75.createElement("div", { className: "wa-alert-body" }, children)
+        );
+      }, "WaAlert");
+      WaAlert.displayName = "WaAlert";
+      WaSwitch = /* @__PURE__ */ __name(({ checked, onChange, label, description, tone = "default", disabled, id: id6 }) => {
+        const labelId = React75.useId();
+        return React75.createElement(
+          "div",
+          { className: `wa-switch-row${tone === "warning" ? " wa-switch-row-warning" : ""}${disabled ? " is-disabled" : ""}` },
+          React75.createElement(
+            "div",
+            { className: "wa-switch-copy" },
+            React75.createElement("span", { className: "wa-switch-label", id: labelId }, label),
+            description && React75.createElement("span", { className: "wa-switch-desc" }, description)
+          ),
+          React75.createElement(
+            "button",
+            { type: "button", id: id6, role: "switch", "aria-checked": checked, "aria-labelledby": labelId, disabled, className: `wa-switch${checked ? " is-on" : ""}`, onClick: /* @__PURE__ */ __name(() => onChange(!checked), "onClick") },
+            React75.createElement(
+              "span",
+              { className: "wa-switch-track", "aria-hidden": "true" },
+              React75.createElement("span", { className: "wa-switch-thumb" })
+            )
+          )
+        );
+      }, "WaSwitch");
+      WaSwitch.displayName = "WaSwitch";
+      WaModal = /* @__PURE__ */ __name(({ title: title2, subtitle, icon, onClose, children, footer, wide, busy }) => {
+        const dialogRef = React75.useRef(null);
+        const titleId = React75.useId();
+        React75.useEffect(() => {
+          var _a4;
+          const previous = document.activeElement instanceof HTMLElement ? document.activeElement : void 0;
+          const dialog = dialogRef.current;
+          const firstFocusable = dialog === null || dialog === void 0 ? void 0 : dialog.querySelector('input:not([disabled]), button:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])');
+          (_a4 = firstFocusable !== null && firstFocusable !== void 0 ? firstFocusable : dialog) === null || _a4 === void 0 ? void 0 : _a4.focus();
+          const onKeyDown = /* @__PURE__ */ __name((event) => {
+            if (event.key === "Escape") {
+              event.preventDefault();
+              event.stopPropagation();
+              if (!busy) {
+                onClose();
+              }
+              return;
+            }
+            if (event.key !== "Tab" || !dialog) {
+              return;
+            }
+            const focusable = Array.from(dialog.querySelectorAll('button:not([disabled]), input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [href], [tabindex]:not([tabindex="-1"])')).filter((element2) => element2.offsetParent !== null || element2 === document.activeElement);
+            if (focusable.length === 0) {
+              event.preventDefault();
+              return;
+            }
+            const first2 = focusable[0];
+            const last2 = focusable[focusable.length - 1];
+            if (event.shiftKey && document.activeElement === first2) {
+              event.preventDefault();
+              last2.focus();
+            } else if (!event.shiftKey && document.activeElement === last2) {
+              event.preventDefault();
+              first2.focus();
+            }
+          }, "onKeyDown");
+          document.addEventListener("keydown", onKeyDown, true);
+          return () => {
+            document.removeEventListener("keydown", onKeyDown, true);
+            if (previous && document.contains(previous)) {
+              previous.focus();
+            }
+          };
+        }, [busy, onClose]);
+        return (0, import_react_dom3.createPortal)(React75.createElement(
+          "div",
+          { className: "wa-modal-backdrop", onMouseDown: /* @__PURE__ */ __name((event) => {
+            if (event.target === event.currentTarget && !busy) {
+              onClose();
+            }
+          }, "onMouseDown") },
+          React75.createElement(
+            "div",
+            { ref: dialogRef, className: `wa-modal${wide ? " wa-modal-wide" : ""}`, role: "dialog", "aria-modal": "true", "aria-labelledby": titleId, tabIndex: -1 },
+            React75.createElement(
+              "div",
+              { className: "wa-modal-head" },
+              icon && React75.createElement(
+                "span",
+                { className: "wa-modal-icon" },
+                React75.createElement(WaIcon, { name: icon })
+              ),
+              React75.createElement(
+                "div",
+                { className: "wa-modal-heading" },
+                React75.createElement("h2", { id: titleId, className: "wa-modal-title" }, title2),
+                subtitle && React75.createElement("p", { className: "wa-modal-subtitle" }, subtitle)
+              ),
+              React75.createElement(
+                "button",
+                { type: "button", className: "wa-icon-btn wa-modal-close", onClick: onClose, disabled: busy, "aria-label": "Close dialog", title: "Close" },
+                React75.createElement(WaIcon, { name: "close" })
+              )
+            ),
+            React75.createElement("div", { className: "wa-modal-body" }, children),
+            footer && React75.createElement("div", { className: "wa-modal-footer" }, footer)
+          )
+        ), document.body);
+      }, "WaModal");
+      WaModal.displayName = "WaModal";
+      __name(formatAccountDate, "formatAccountDate");
+    }
+  });
+
+  // ../../theia-extensions/wonder-dev/lib/browser/wonder-accounts-ui.js
+  function commitLabel(status2) {
+    var _a4, _b3;
+    if (!status2) {
+      return "Loading\u2026";
+    }
+    if (status2.commitName && status2.commitEmail) {
+      return `${status2.commitName} <${status2.commitEmail}>`;
+    }
+    return (_b3 = (_a4 = status2.commitEmail) !== null && _a4 !== void 0 ? _a4 : status2.commitName) !== null && _b3 !== void 0 ? _b3 : "Not configured";
+  }
+  function ghActiveLabel(status2) {
+    var _a4;
+    if (!status2) {
+      return "Checking\u2026";
+    }
+    if (!status2.ghAvailable) {
+      return "gh CLI unavailable";
+    }
+    return (_a4 = status2.ghActiveAccount) !== null && _a4 !== void 0 ? _a4 : "No active gh account";
+  }
+  function describeSwitch(result, account) {
+    var _a4, _b3, _c2;
+    const changes = [];
+    if (result.gitWrittenLocal) {
+      changes.push(`this project commits as ${account.gitName} <${account.gitEmail}>`);
+    }
+    if (result.gitWrittenGlobal) {
+      changes.push("global git identity updated");
+    }
+    if (result.githubLoginSwitched) {
+      changes.push(`gh active account is now ${(_a4 = result.githubActiveAccount) !== null && _a4 !== void 0 ? _a4 : account.githubUsername}`);
+    } else if (result.githubActiveAccount) {
+      changes.push(`gh active account already ${result.githubActiveAccount}`);
+    }
+    if (result.repoCredentialsWritten) {
+      changes.push(`this project pushes as ${account.githubUsername}`);
+    }
+    if (changes.length === 0) {
+      return `Switched to ${account.name} (nothing changed).`;
+    }
+    const who = (_c2 = (_b3 = result.githubActiveAccount) !== null && _b3 !== void 0 ? _b3 : account.githubUsername) !== null && _c2 !== void 0 ? _c2 : account.gitName;
+    return `Now committing and pushing as ${who}: ${changes.join("; ")}.`;
+  }
+  function signinUsers(accounts, status2, needsSignin) {
+    var _a4;
+    const signedIn = new Set((_a4 = status2 === null || status2 === void 0 ? void 0 : status2.ghSignedInAccounts) !== null && _a4 !== void 0 ? _a4 : []);
+    const users = /* @__PURE__ */ new Set();
+    if (!status2 || !status2.ghAvailable) {
+      return [];
+    }
+    for (const account of accounts) {
+      if (account.githubUsername && !signedIn.has(account.githubUsername)) {
+        users.add(account.githubUsername);
+      }
+    }
+    if (needsSignin) {
+      users.add(needsSignin);
+    }
+    return [...users];
+  }
+  function githubStateFor(account, status2) {
+    if (!account.githubUsername) {
+      return { tone: "muted", label: "GitHub not linked" };
+    }
+    if (!status2) {
+      return { tone: "muted", label: `GitHub: ${account.githubUsername}` };
+    }
+    if (!status2.ghAvailable) {
+      return { tone: "muted", label: "gh CLI unavailable" };
+    }
+    const signedIn = status2.ghSignedInAccounts.includes(account.githubUsername);
+    if (signedIn && status2.ghActiveAccount === account.githubUsername) {
+      return { tone: "ok", label: `Signed in \xB7 active gh` };
+    }
+    if (signedIn) {
+      return { tone: "ok", label: "Signed in" };
+    }
+    return { tone: "warn", label: "Sign-in needed" };
+  }
+  function useAccountsController(runtime) {
+    const { client, workspaceRoot: root, shell, terminal: terminalService } = runtime;
+    const [accounts, setAccounts] = React76.useState([]);
+    const [current, setCurrent] = React76.useState(null);
+    const [status2, setStatus] = React76.useState(null);
+    const [loading, setLoading] = React76.useState(false);
+    const [loaded, setLoaded] = React76.useState(false);
+    const [error3, setError] = React76.useState(null);
+    const [notice, setNotice] = React76.useState(null);
+    const [warnings, setWarnings] = React76.useState([]);
+    const [needsSignin, setNeedsSignin] = React76.useState(null);
+    const [signinFeedback, setSigninFeedback] = React76.useState(null);
+    const [busy, setBusy] = React76.useState(null);
+    const selfChangeRef = React76.useRef(false);
+    const fireAccountsChanged = React76.useCallback(() => {
+      selfChangeRef.current = true;
+      try {
+        client.fireAccountsChanged();
+      } finally {
+        selfChangeRef.current = false;
+      }
+    }, [client]);
+    const load3 = React76.useCallback(async (showSpinner = true) => {
+      if (!root) {
+        setAccounts([]);
+        setCurrent(null);
+        setStatus(null);
+        setLoaded(false);
+        return false;
+      }
+      if (showSpinner) {
+        setLoading(true);
+      }
+      try {
+        const [list2, cur, repoStatus] = await Promise.all([
+          client.accountsList(root),
+          client.accountsCurrent(root),
+          client.accountsStatus(root)
+        ]);
+        setAccounts(list2 !== null && list2 !== void 0 ? list2 : []);
+        setCurrent(cur !== null && cur !== void 0 ? cur : null);
+        setStatus(repoStatus !== null && repoStatus !== void 0 ? repoStatus : null);
+        setLoaded(true);
+        setError(null);
+        return true;
+      } catch (e2) {
+        setError(describeError(e2));
+        return false;
+      } finally {
+        if (showSpinner) {
+          setLoading(false);
+        }
+      }
+    }, [root, client]);
+    React76.useEffect(() => {
+      setAccounts([]);
+      setCurrent(null);
+      setStatus(null);
+      setLoaded(false);
+      setError(null);
+      setNotice(null);
+      setWarnings([]);
+      setNeedsSignin(null);
+      setSigninFeedback(null);
+      setBusy(null);
+      void load3(true);
+    }, [load3]);
+    React76.useEffect(() => {
+      const disposable = client.onAccountsChanged(() => {
+        if (!selfChangeRef.current) {
+          void load3(false);
+        }
+      });
+      return () => disposable.dispose();
+    }, [client, load3]);
+    const clearFeedback = React76.useCallback(() => {
+      setError(null);
+      setNotice(null);
+      setWarnings([]);
+      setNeedsSignin(null);
+      setSigninFeedback(null);
+    }, []);
+    const addAccount = React76.useCallback(async (request) => {
+      if (!root) {
+        return { ok: false, error: "No workspace root selected." };
+      }
+      setBusy("add");
+      setError(null);
+      try {
+        const created = await client.accountsCreate(root, request);
+        const reloaded = await load3(false);
+        if (reloaded) {
+          setNotice(`Account \u201C${created.name}\u201D added.`);
+        }
+        fireAccountsChanged();
+        return { ok: true, account: created };
+      } catch (e2) {
+        const message = describeError(e2);
+        setError(message);
+        return { ok: false, error: message };
+      } finally {
+        setBusy(null);
+      }
+    }, [root, client, load3]);
+    const switchAccount = React76.useCallback(async (account, options2) => {
+      var _a4;
+      if (!root) {
+        return { ok: false, error: "No workspace root selected." };
+      }
+      setBusy(`switch:${account.id}`);
+      setError(null);
+      setNotice(null);
+      setWarnings([]);
+      setNeedsSignin(null);
+      setSigninFeedback(null);
+      try {
+        const request = {
+          accountId: account.id,
+          applyGitLocal: options2.applyGitLocal,
+          applyGitGlobal: options2.applyGitGlobal,
+          applyGithubLogin: options2.applyGithubLogin,
+          applyRepoCredentials: options2.applyRepoCredentials,
+          workspaceRoot: root
+        };
+        const result = await client.accountsSwitch(root, request);
+        await load3(false);
+        setNeedsSignin(result.githubNeedsSignin);
+        setNotice(describeSwitch(result, account));
+        setWarnings((_a4 = result.warnings) !== null && _a4 !== void 0 ? _a4 : []);
+        fireAccountsChanged();
+        return { ok: true };
+      } catch (e2) {
+        const message = describeError(e2);
+        setError(message);
+        return { ok: false, error: message };
+      } finally {
+        setBusy(null);
+      }
+    }, [root, client, load3]);
+    const setDefaultAccount = React76.useCallback(async (account, options2) => {
+      var _a4;
+      if (!root) {
+        return { ok: false, error: "No workspace root selected." };
+      }
+      setBusy(`default:${account.id}`);
+      setError(null);
+      setNotice(null);
+      setWarnings([]);
+      setNeedsSignin(null);
+      setSigninFeedback(null);
+      try {
+        await client.accountsSetDefault(root, { accountId: account.id });
+        const result = await client.accountsSwitch(root, {
+          accountId: account.id,
+          applyGitLocal: options2.applyGitLocal,
+          applyGitGlobal: options2.applyGitGlobal,
+          applyGithubLogin: options2.applyGithubLogin,
+          applyRepoCredentials: options2.applyRepoCredentials,
+          workspaceRoot: root
+        });
+        await load3(false);
+        setNeedsSignin(result.githubNeedsSignin);
+        setNotice(`\u201C${account.name}\u201D is now the default account. ${describeSwitch(result, account)}`);
+        setWarnings((_a4 = result.warnings) !== null && _a4 !== void 0 ? _a4 : []);
+        fireAccountsChanged();
+        return { ok: true };
+      } catch (e2) {
+        const message = describeError(e2);
+        setError(message);
+        await load3(false);
+        return { ok: false, error: message };
+      } finally {
+        setBusy(null);
+      }
+    }, [root, client, load3]);
+    const deleteAccount = React76.useCallback(async (account) => {
+      if (!root) {
+        return { ok: false, error: "No workspace root selected." };
+      }
+      setBusy(`delete:${account.id}`);
+      setError(null);
+      setNotice(null);
+      setSigninFeedback(null);
+      try {
+        await client.accountsDelete(root, { accountId: account.id });
+        await load3(false);
+        setNotice(`Removed account \u201C${account.name}\u201D.`);
+        fireAccountsChanged();
+        return { ok: true };
+      } catch (e2) {
+        const message = describeError(e2);
+        setError(message);
+        return { ok: false, error: message };
+      } finally {
+        setBusy(null);
+      }
+    }, [root, client, load3]);
+    const signin = React76.useCallback(async (username) => {
+      if (!root) {
+        return;
+      }
+      setBusy(`signin:${username}`);
+      setError(null);
+      setSigninFeedback(null);
+      try {
+        const terminal = await terminalService.newTerminal({
+          title: `GitHub sign in (${username})`,
+          cwd: root,
+          iconClass: "codicon codicon-github",
+          destroyTermOnClose: true
+        });
+        await shell.addWidget(terminal, { area: "bottom" });
+        await shell.activateWidget(terminal.id);
+        await terminal.start();
+        await terminal.executeCommand({
+          cwd: root,
+          args: ["gh", "auth", "login", "--hostname", "github.com", "--git-protocol", "https", "--web"]
+        });
+        const feedback = `Started GitHub sign-in for ${username} in the terminal. Finish signing in there, then use Switch again.`;
+        setSigninFeedback(feedback);
+        setNotice(feedback);
+      } catch (e2) {
+        setError(describeError(e2));
+      } finally {
+        setBusy(null);
+      }
+    }, [root, terminalService, shell]);
+    return {
+      accounts,
+      current,
+      status: status2,
+      loading,
+      loaded,
+      error: error3,
+      notice,
+      warnings,
+      needsSignin,
+      signinFeedback,
+      busy,
+      clearFeedback,
+      load: load3,
+      addAccount,
+      switchAccount,
+      setDefaultAccount,
+      deleteAccount,
+      signin
+    };
+  }
+  var React76, import_react_dom4, DEFAULT_SWITCH_OPTIONS, GithubStatusLine, AccountMenu, AddAccountDialog, AccountDetailsDialog, RemoveAccountDialog, AccountsView, GitConfigView;
+  var init_wonder_accounts_ui = __esm({
+    "../../theia-extensions/wonder-dev/lib/browser/wonder-accounts-ui.js"() {
+      init_Buffer();
+      React76 = __toESM(require_react2(), 1);
+      import_react_dom4 = __toESM(require_react_dom2(), 1);
+      init_wonder_ui_utils();
+      init_wonder_ui_primitives();
+      DEFAULT_SWITCH_OPTIONS = {
+        applyGitLocal: true,
+        applyGitGlobal: false,
+        applyGithubLogin: true,
+        applyRepoCredentials: false
+      };
+      __name(commitLabel, "commitLabel");
+      __name(ghActiveLabel, "ghActiveLabel");
+      __name(describeSwitch, "describeSwitch");
+      __name(signinUsers, "signinUsers");
+      __name(githubStateFor, "githubStateFor");
+      __name(useAccountsController, "useAccountsController");
+      GithubStatusLine = /* @__PURE__ */ __name(({ account, status: status2 }) => {
+        const state = githubStateFor(account, status2);
+        return React76.createElement(
+          "span",
+          { className: `wa-gh-status wa-gh-status-${state.tone}` },
+          React76.createElement("span", { className: "wa-dot", "aria-hidden": "true" }),
+          React76.createElement("span", null, state.label),
+          account.githubUsername && state.tone !== "muted" && React76.createElement(
+            "span",
+            { className: "wa-gh-handle" },
+            "@",
+            account.githubUsername
+          ),
+          account.githubUsername && state.tone === "muted" && React76.createElement(
+            "span",
+            { className: "wa-gh-handle" },
+            "@",
+            account.githubUsername
+          )
+        );
+      }, "GithubStatusLine");
+      AccountMenu = /* @__PURE__ */ __name(({ account, anchor, busy, onClose, onSetDefault, onDetails, onRemove }) => {
+        const menuRef = React76.useRef(null);
+        const [position5, setPosition] = React76.useState({
+          left: Math.max(8, Math.min(anchor.right - 184, window.innerWidth - 192)),
+          top: Math.min(anchor.bottom + 4, window.innerHeight - 160)
+        });
+        React76.useLayoutEffect(() => {
+          const menu = menuRef.current;
+          if (!menu) {
+            return;
+          }
+          const rect = menu.getBoundingClientRect();
+          const left = Math.max(8, Math.min(anchor.right - rect.width, window.innerWidth - rect.width - 8));
+          let top = anchor.bottom + 4;
+          if (top + rect.height > window.innerHeight - 8) {
+            top = Math.max(8, anchor.top - rect.height - 4);
+          }
+          setPosition({ left, top });
+          const firstItem = menu.querySelector("button:not([disabled])");
+          firstItem === null || firstItem === void 0 ? void 0 : firstItem.focus();
+        }, [anchor]);
+        React76.useEffect(() => {
+          const onPointerDown = /* @__PURE__ */ __name((event) => {
+            var _a4;
+            const target3 = event.target;
+            if (!target3) {
+              return;
+            }
+            if ((_a4 = menuRef.current) === null || _a4 === void 0 ? void 0 : _a4.contains(target3)) {
+              return;
+            }
+            if (target3.closest(`[data-account-menu="${account.id}"]`)) {
+              return;
+            }
+            onClose();
+          }, "onPointerDown");
+          const onKeyDown = /* @__PURE__ */ __name((event) => {
+            if (event.key === "Escape") {
+              event.preventDefault();
+              onClose();
+            }
+          }, "onKeyDown");
+          document.addEventListener("pointerdown", onPointerDown, true);
+          document.addEventListener("keydown", onKeyDown, true);
+          window.addEventListener("resize", onClose);
+          window.addEventListener("scroll", onClose, true);
+          return () => {
+            document.removeEventListener("pointerdown", onPointerDown, true);
+            document.removeEventListener("keydown", onKeyDown, true);
+            window.removeEventListener("resize", onClose);
+            window.removeEventListener("scroll", onClose, true);
+          };
+        }, [account.id, onClose]);
+        const onMenuKeyDown = /* @__PURE__ */ __name((event) => {
+          var _a4, _b3;
+          if (event.key !== "ArrowDown" && event.key !== "ArrowUp" && event.key !== "Home" && event.key !== "End") {
+            return;
+          }
+          const items = Array.from((_b3 = (_a4 = menuRef.current) === null || _a4 === void 0 ? void 0 : _a4.querySelectorAll("button:not([disabled])")) !== null && _b3 !== void 0 ? _b3 : []);
+          if (items.length === 0) {
+            return;
+          }
+          event.preventDefault();
+          const index3 = items.indexOf(document.activeElement);
+          let next = 0;
+          if (event.key === "ArrowDown") {
+            next = (index3 + 1 + items.length) % items.length;
+          } else if (event.key === "ArrowUp") {
+            next = (index3 - 1 + items.length) % items.length;
+          } else if (event.key === "End") {
+            next = items.length - 1;
+          }
+          items[next].focus();
+        }, "onMenuKeyDown");
+        const choose = /* @__PURE__ */ __name((action) => {
+          onClose();
+          action();
+        }, "choose");
+        return (0, import_react_dom4.createPortal)(React76.createElement(
+          "div",
+          { ref: menuRef, className: "wa-menu", role: "menu", "aria-label": `Actions for ${account.name}`, style: { left: position5.left, top: position5.top }, onKeyDown: onMenuKeyDown },
+          React76.createElement(
+            "button",
+            { type: "button", role: "menuitem", className: "wa-menu-item", disabled: busy || account.isDefault, onClick: /* @__PURE__ */ __name(() => choose(onSetDefault), "onClick") },
+            React76.createElement(WaIcon, { name: "star-full" }),
+            React76.createElement("span", null, account.isDefault ? "Default account" : "Set as Default"),
+            account.isDefault && React76.createElement(WaIcon, { name: "check", className: "wa-menu-check" })
+          ),
+          React76.createElement(
+            "button",
+            { type: "button", role: "menuitem", className: "wa-menu-item", disabled: busy, onClick: /* @__PURE__ */ __name(() => choose(onDetails), "onClick") },
+            React76.createElement(WaIcon, { name: "info" }),
+            React76.createElement("span", null, "Account Details")
+          ),
+          React76.createElement("div", { className: "wa-menu-divider", role: "separator" }),
+          React76.createElement(
+            "button",
+            { type: "button", role: "menuitem", className: "wa-menu-item wa-menu-item-danger", disabled: busy, onClick: /* @__PURE__ */ __name(() => choose(onRemove), "onClick") },
+            React76.createElement(WaIcon, { name: "trash" }),
+            React76.createElement("span", null, "Remove Account")
+          )
+        ), document.body);
+      }, "AccountMenu");
+      AddAccountDialog = /* @__PURE__ */ __name(({ controller, onClose }) => {
+        const [name2, setName] = React76.useState("");
+        const [gitName, setGitName] = React76.useState("");
+        const [gitEmail, setGitEmail] = React76.useState("");
+        const [githubUsername, setGithubUsername] = React76.useState("");
+        const [isDefault, setIsDefault] = React76.useState(false);
+        const [formError, setFormError] = React76.useState(null);
+        const adding = controller.busy === "add";
+        const canSubmit = !adding && name2.trim().length > 0 && gitName.trim().length > 0 && gitEmail.trim().length > 0;
+        const onSubmit = /* @__PURE__ */ __name(async (event) => {
+          event.preventDefault();
+          if (!canSubmit) {
+            return;
+          }
+          setFormError(null);
+          const result = await controller.addAccount({
+            name: name2.trim(),
+            gitName: gitName.trim(),
+            gitEmail: gitEmail.trim(),
+            githubUsername: githubUsername.trim() || void 0,
+            isDefault
+          });
+          if (result.ok) {
+            onClose();
+          } else {
+            setFormError(result.error);
+          }
+        }, "onSubmit");
+        return React76.createElement(
+          WaModal,
+          { title: "Add Account", subtitle: "Save a Git identity and optional GitHub login for switching.", icon: "account", onClose, busy: adding },
+          React76.createElement(
+            "form",
+            { className: "wa-form wonder-accounts-form", onSubmit: /* @__PURE__ */ __name((event) => void onSubmit(event), "onSubmit") },
+            formError && React76.createElement(WaAlert, { tone: "error" }, formError),
+            React76.createElement(
+              "label",
+              { className: "wa-field" },
+              React76.createElement("span", { className: "wa-field-label" }, "Account name"),
+              React76.createElement("input", { className: "wa-input", value: name2, onChange: /* @__PURE__ */ __name((event) => setName(event.target.value), "onChange"), placeholder: "e.g. Work", disabled: adding, autoComplete: "off" })
+            ),
+            React76.createElement(
+              "div",
+              { className: "wa-field-row" },
+              React76.createElement(
+                "label",
+                { className: "wa-field" },
+                React76.createElement("span", { className: "wa-field-label" }, "Git user name"),
+                React76.createElement("input", { className: "wa-input", value: gitName, onChange: /* @__PURE__ */ __name((event) => setGitName(event.target.value), "onChange"), placeholder: "e.g. Haider", disabled: adding, autoComplete: "off" })
+              ),
+              React76.createElement(
+                "label",
+                { className: "wa-field" },
+                React76.createElement("span", { className: "wa-field-label" }, "Git email"),
+                React76.createElement("input", { className: "wa-input", value: gitEmail, onChange: /* @__PURE__ */ __name((event) => setGitEmail(event.target.value), "onChange"), placeholder: "you@example.com", disabled: adding, autoComplete: "off" })
+              )
+            ),
+            React76.createElement(
+              "label",
+              { className: "wa-field" },
+              React76.createElement(
+                "span",
+                { className: "wa-field-label" },
+                "GitHub username ",
+                React76.createElement("span", { className: "wa-optional" }, "optional")
+              ),
+              React76.createElement("input", { className: "wa-input", value: githubUsername, onChange: /* @__PURE__ */ __name((event) => setGithubUsername(event.target.value), "onChange"), placeholder: "e.g. Haider328462", disabled: adding, autoComplete: "off" })
+            ),
+            React76.createElement(WaSwitch, { checked: isDefault, onChange: setIsDefault, disabled: adding, label: "Make default account", description: "New workspaces and the default scope will start with this account." }),
+            React76.createElement(
+              "div",
+              { className: "wa-form-actions" },
+              React76.createElement("button", { type: "button", className: "wa-btn wa-btn-ghost", onClick: onClose, disabled: adding }, "Cancel"),
+              React76.createElement("button", { type: "submit", className: "wa-btn wa-btn-primary", disabled: !canSubmit }, adding ? "Adding\u2026" : "Add Account")
+            )
+          )
+        );
+      }, "AddAccountDialog");
+      AccountDetailsDialog = /* @__PURE__ */ __name(({ account, onClose }) => React76.createElement(
+        WaModal,
+        { title: "Account Details", subtitle: account.name, icon: "account", onClose },
+        React76.createElement(
+          "dl",
+          { className: "wa-kv-list" },
+          React76.createElement(
+            "div",
+            { className: "wa-kv-row" },
+            React76.createElement("dt", null, "Name"),
+            React76.createElement("dd", null, account.name)
+          ),
+          React76.createElement(
+            "div",
+            { className: "wa-kv-row" },
+            React76.createElement("dt", null, "Git identity"),
+            React76.createElement(
+              "dd",
+              { className: "wa-mono" },
+              account.gitName,
+              " <",
+              account.gitEmail,
+              ">"
+            )
+          ),
+          React76.createElement(
+            "div",
+            { className: "wa-kv-row" },
+            React76.createElement("dt", null, "GitHub"),
+            React76.createElement("dd", null, account.githubUsername ? `@${account.githubUsername}` : "Not linked")
+          ),
+          React76.createElement(
+            "div",
+            { className: "wa-kv-row" },
+            React76.createElement("dt", null, "Default"),
+            React76.createElement("dd", null, account.isDefault ? "Yes" : "No")
+          ),
+          React76.createElement(
+            "div",
+            { className: "wa-kv-row" },
+            React76.createElement("dt", null, "Created"),
+            React76.createElement("dd", null, formatAccountDate(account.createdAt))
+          )
+        ),
+        React76.createElement(
+          "div",
+          { className: "wa-form-actions" },
+          React76.createElement("button", { type: "button", className: "wa-btn wa-btn-primary", onClick: onClose }, "Done")
+        )
+      ), "AccountDetailsDialog");
+      RemoveAccountDialog = /* @__PURE__ */ __name(({ account, isActive, controller, onClose }) => {
+        const [dialogError, setDialogError] = React76.useState(null);
+        const deleting = controller.busy === `delete:${account.id}`;
+        const confirm2 = /* @__PURE__ */ __name(async () => {
+          setDialogError(null);
+          const result = await controller.deleteAccount(account);
+          if (result.ok) {
+            onClose();
+          } else {
+            setDialogError(result.error);
+          }
+        }, "confirm");
+        return React76.createElement(
+          WaModal,
+          { title: "Remove Account", subtitle: "This only removes the saved account from Wonder Dev.", icon: "trash", onClose, busy: deleting, footer: React76.createElement(
+            React76.Fragment,
+            null,
+            React76.createElement("button", { type: "button", className: "wa-btn wa-btn-ghost", onClick: onClose, disabled: deleting }, "Cancel"),
+            React76.createElement("button", { type: "button", className: "wa-btn wa-btn-danger", onClick: /* @__PURE__ */ __name(() => void confirm2(), "onClick"), disabled: deleting }, deleting ? "Removing\u2026" : "Remove Account")
+          ) },
+          React76.createElement(
+            "div",
+            { className: "wa-remove-target" },
+            React76.createElement(WaAvatar, { name: account.name, size: "md" }),
+            React76.createElement(
+              "div",
+              { className: "wa-remove-target-text" },
+              React76.createElement("strong", null, account.name),
+              React76.createElement(
+                "span",
+                { className: "wa-meta" },
+                account.gitName,
+                " <",
+                account.gitEmail,
+                ">"
+              ),
+              account.githubUsername && React76.createElement(
+                "span",
+                { className: "wa-meta" },
+                "GitHub @",
+                account.githubUsername
+              )
+            ),
+            React76.createElement(
+              "div",
+              { className: "wa-badge-stack" },
+              isActive && React76.createElement("span", { className: "wa-badge wa-badge-accent" }, "Active"),
+              account.isDefault && React76.createElement("span", { className: "wa-badge" }, "Default")
+            )
+          ),
+          React76.createElement(
+            "p",
+            { className: "wa-dialog-copy" },
+            "Remove ",
+            React76.createElement("strong", null, account.name),
+            "? GitHub credentials stay in ",
+            React76.createElement("span", { className: "wa-mono" }, "gh"),
+            ", and existing Git configuration in this project is not changed."
+          ),
+          isActive && React76.createElement(WaAlert, { tone: "warning" }, "This is the currently active account. After removal, Wonder Dev falls back to the default (or first remaining) account."),
+          dialogError && React76.createElement(WaAlert, { tone: "error" }, dialogError)
+        );
+      }, "RemoveAccountDialog");
+      AccountsView = /* @__PURE__ */ __name(({ controller, options: options2, onOpenGitConfig }) => {
+        var _a4, _b3, _c2, _d, _e2, _f, _g;
+        const { accounts, current, status: status2, loading, loaded, error: error3, notice, warnings, needsSignin, signinFeedback, busy } = controller;
+        const [addOpen, setAddOpen] = React76.useState(false);
+        const [detailsId, setDetailsId] = React76.useState(null);
+        const [removeId, setRemoveId] = React76.useState(null);
+        const [menu, setMenu] = React76.useState(null);
+        const currentId = (_a4 = current === null || current === void 0 ? void 0 : current.id) !== null && _a4 !== void 0 ? _a4 : null;
+        const activeAccount = (_b3 = accounts.find((account) => account.id === currentId)) !== null && _b3 !== void 0 ? _b3 : current && accounts.every((a4) => a4.id !== current.id) ? current : void 0;
+        const otherAccounts = accounts.filter((account) => account.id !== (activeAccount === null || activeAccount === void 0 ? void 0 : activeAccount.id));
+        const needsSigninList = signinUsers(accounts, status2, needsSignin);
+        const detailsAccount = detailsId ? (_c2 = accounts.find((account) => account.id === detailsId)) !== null && _c2 !== void 0 ? _c2 : null : null;
+        const removeAccount = removeId ? (_d = accounts.find((account) => account.id === removeId)) !== null && _d !== void 0 ? _d : null : null;
+        const anyBusy = busy !== null;
+        const openMenu = /* @__PURE__ */ __name((account, button) => {
+          const anchor = button.getBoundingClientRect();
+          setMenu((currentMenu) => (currentMenu === null || currentMenu === void 0 ? void 0 : currentMenu.accountId) === account.id ? null : { accountId: account.id, anchor });
+        }, "openMenu");
+        const menuAccount = menu ? (_e2 = accounts.find((account) => account.id === menu.accountId)) !== null && _e2 !== void 0 ? _e2 : null : null;
+        return React76.createElement(
+          "div",
+          { className: "wa-view wa-accounts-view wonder-accounts-panel" },
+          React76.createElement(
+            "div",
+            { className: "wa-view-head" },
+            React76.createElement(
+              "div",
+              { className: "wa-view-title-wrap" },
+              React76.createElement(
+                "h2",
+                { className: "wa-view-title" },
+                "Accounts",
+                React76.createElement("span", { className: "wa-count-pill", title: `${accounts.length} saved accounts` }, accounts.length)
+              ),
+              React76.createElement("p", { className: "wa-view-sub" }, "Git & GitHub identities")
+            ),
+            React76.createElement(
+              "button",
+              { type: "button", className: "wa-btn wa-btn-primary wa-add-account-btn", onClick: /* @__PURE__ */ __name(() => setAddOpen(true), "onClick"), disabled: !loaded && loading },
+              React76.createElement(WaIcon, { name: "add" }),
+              React76.createElement("span", null, "Add Account")
+            )
+          ),
+          error3 && React76.createElement(
+            WaAlert,
+            { tone: "error" },
+            React76.createElement("div", null, error3),
+            React76.createElement("button", { type: "button", className: "wa-link-btn", onClick: /* @__PURE__ */ __name(() => void controller.load(true), "onClick"), disabled: loading }, loading ? "Retrying\u2026" : "Retry")
+          ),
+          warnings.length > 0 && React76.createElement(WaAlert, { tone: "warning" }, warnings.map((warning2) => React76.createElement("div", { key: warning2 }, warning2))),
+          notice && !signinFeedback && React76.createElement(WaAlert, { tone: "success" }, notice),
+          signinFeedback && React76.createElement(WaAlert, { tone: "info" }, signinFeedback),
+          loading && !loaded ? React76.createElement(
+            "div",
+            { className: "wa-loading-list", "aria-live": "polite" },
+            React76.createElement("div", { className: "wa-skeleton wa-skeleton-card" }),
+            React76.createElement("div", { className: "wa-skeleton wa-skeleton-row" }),
+            React76.createElement("div", { className: "wa-skeleton wa-skeleton-row" }),
+            React76.createElement("span", { className: "wa-sr" }, "Loading accounts\u2026")
+          ) : loaded && accounts.length === 0 ? React76.createElement(
+            "div",
+            { className: "wa-empty-card" },
+            React76.createElement(
+              "span",
+              { className: "wa-empty-icon" },
+              React76.createElement(WaIcon, { name: "account" })
+            ),
+            React76.createElement("strong", null, "No accounts yet"),
+            React76.createElement("p", null, "Add a Git identity to switch commit identity and GitHub login per project."),
+            React76.createElement(
+              "button",
+              { type: "button", className: "wa-btn wa-btn-primary", onClick: /* @__PURE__ */ __name(() => setAddOpen(true), "onClick") },
+              React76.createElement(WaIcon, { name: "add" }),
+              React76.createElement("span", null, "Add Account")
+            )
+          ) : React76.createElement(
+            React76.Fragment,
+            null,
+            activeAccount && React76.createElement(
+              "section",
+              { className: "wa-section", "aria-label": "Active account" },
+              React76.createElement("div", { className: "wa-section-label" }, "Active account"),
+              React76.createElement(
+                "div",
+                { className: "wa-active-card wonder-accounts-entry wonder-accounts-entry--active" },
+                React76.createElement(
+                  "div",
+                  { className: "wa-active-top" },
+                  React76.createElement(WaAvatar, { name: activeAccount.name, size: "lg" }),
+                  React76.createElement(
+                    "div",
+                    { className: "wa-active-copy" },
+                    React76.createElement(
+                      "div",
+                      { className: "wa-name-line" },
+                      React76.createElement("strong", { className: "wa-account-name" }, activeAccount.name),
+                      React76.createElement("span", { className: "wa-badge wa-badge-accent" }, "Active"),
+                      activeAccount.isDefault && React76.createElement("span", { className: "wa-badge" }, "Default")
+                    ),
+                    React76.createElement("div", { className: "wa-meta wa-email", title: activeAccount.gitEmail }, activeAccount.gitEmail),
+                    React76.createElement(GithubStatusLine, { account: activeAccount, status: status2 })
+                  ),
+                  React76.createElement(
+                    "button",
+                    { type: "button", className: "wa-icon-btn wa-kebab", "data-account-menu": activeAccount.id, "aria-label": `More actions for ${activeAccount.name}`, "aria-haspopup": "menu", "aria-expanded": (menu === null || menu === void 0 ? void 0 : menu.accountId) === activeAccount.id, title: "More actions", disabled: anyBusy, onClick: /* @__PURE__ */ __name((event) => openMenu(activeAccount, event.currentTarget), "onClick") },
+                    React76.createElement(WaIcon, { name: "ellipsis" })
+                  )
+                ),
+                React76.createElement(
+                  "div",
+                  { className: "wa-active-meta" },
+                  React76.createElement(
+                    "div",
+                    { className: "wa-mini-row" },
+                    React76.createElement("span", { className: "wa-mini-key" }, "Git identity"),
+                    React76.createElement("span", { className: "wa-mini-val", title: `${activeAccount.gitName} <${activeAccount.gitEmail}>` }, activeAccount.gitName)
+                  ),
+                  React76.createElement(
+                    "div",
+                    { className: "wa-mini-row" },
+                    React76.createElement("span", { className: "wa-mini-key" }, "Project commit"),
+                    React76.createElement("span", { className: "wa-mini-val", title: commitLabel(status2) }, commitLabel(status2))
+                  )
+                )
+              )
+            ),
+            needsSigninList.length > 0 && React76.createElement(
+              WaAlert,
+              { tone: "warning", icon: "github" },
+              React76.createElement("div", { className: "wa-signin-title" }, "GitHub sign-in needed"),
+              needsSigninList.map((username) => React76.createElement(
+                "div",
+                { className: "wa-signin-row", key: username },
+                React76.createElement(
+                  "span",
+                  null,
+                  "Not signed in as ",
+                  React76.createElement("strong", null, username)
+                ),
+                React76.createElement("button", { type: "button", className: "wa-btn wa-btn-sm", onClick: /* @__PURE__ */ __name(() => void controller.signin(username), "onClick"), disabled: anyBusy }, busy === `signin:${username}` ? "Opening\u2026" : "Sign in")
+              ))
+            ),
+            otherAccounts.length > 0 && React76.createElement(
+              "section",
+              { className: "wa-section", "aria-label": "Other accounts" },
+              React76.createElement("div", { className: "wa-section-label" }, activeAccount ? "Other accounts" : "Saved accounts"),
+              React76.createElement("div", { className: "wa-account-list" }, otherAccounts.map((account) => {
+                const switching = busy === `switch:${account.id}` || busy === `default:${account.id}`;
+                return React76.createElement(
+                  "div",
+                  { key: account.id, className: "wa-account-row wonder-accounts-entry" },
+                  React76.createElement(
+                    "div",
+                    { className: "wa-account-main" },
+                    React76.createElement(WaAvatar, { name: account.name, size: "sm" }),
+                    React76.createElement(
+                      "div",
+                      { className: "wa-account-text" },
+                      React76.createElement(
+                        "div",
+                        { className: "wa-name-line" },
+                        React76.createElement("span", { className: "wa-account-name" }, account.name),
+                        account.isDefault && React76.createElement("span", { className: "wa-badge" }, "Default")
+                      ),
+                      React76.createElement("div", { className: "wa-meta wa-email", title: account.gitEmail }, account.gitEmail),
+                      React76.createElement(GithubStatusLine, { account, status: status2 })
+                    )
+                  ),
+                  React76.createElement(
+                    "div",
+                    { className: "wa-account-actions" },
+                    React76.createElement("button", { type: "button", className: "wa-btn wa-btn-sm wa-switch-btn", onClick: /* @__PURE__ */ __name(() => {
+                      setMenu(null);
+                      void controller.switchAccount(account, options2);
+                    }, "onClick"), disabled: anyBusy, title: `Switch to ${account.name}` }, switching ? "Switching\u2026" : "Switch"),
+                    React76.createElement(
+                      "button",
+                      { type: "button", className: "wa-icon-btn wa-kebab", "data-account-menu": account.id, "aria-label": `More actions for ${account.name}`, "aria-haspopup": "menu", "aria-expanded": (menu === null || menu === void 0 ? void 0 : menu.accountId) === account.id, title: "More actions", disabled: anyBusy, onClick: /* @__PURE__ */ __name((event) => openMenu(account, event.currentTarget), "onClick") },
+                      React76.createElement(WaIcon, { name: "ellipsis" })
+                    )
+                  )
+                );
+              }))
+            ),
+            React76.createElement(
+              "div",
+              { className: "wa-view-foot" },
+              (status2 === null || status2 === void 0 ? void 0 : status2.mismatch) && React76.createElement(
+                WaAlert,
+                { tone: "warning" },
+                "Commits as ",
+                (_f = status2.expectedAccount) !== null && _f !== void 0 ? _f : commitLabel(status2),
+                ", pushes as ",
+                (_g = status2.pushAccount) !== null && _g !== void 0 ? _g : "unknown",
+                "."
+              ),
+              React76.createElement(
+                "button",
+                { type: "button", className: "wa-link-btn", onClick: onOpenGitConfig },
+                React76.createElement(WaIcon, { name: "settings-gear" }),
+                React76.createElement("span", null, "Configure identity, GitHub login & push preferences")
+              )
+            )
+          ),
+          menu && menuAccount && React76.createElement(AccountMenu, { account: menuAccount, anchor: menu.anchor, busy: anyBusy, onClose: /* @__PURE__ */ __name(() => setMenu(null), "onClose"), onSetDefault: /* @__PURE__ */ __name(() => void controller.setDefaultAccount(menuAccount, options2), "onSetDefault"), onDetails: /* @__PURE__ */ __name(() => setDetailsId(menuAccount.id), "onDetails"), onRemove: /* @__PURE__ */ __name(() => setRemoveId(menuAccount.id), "onRemove") }),
+          addOpen && React76.createElement(AddAccountDialog, { controller, onClose: /* @__PURE__ */ __name(() => setAddOpen(false), "onClose") }),
+          detailsAccount && React76.createElement(AccountDetailsDialog, { account: detailsAccount, onClose: /* @__PURE__ */ __name(() => setDetailsId(null), "onClose") }),
+          removeAccount && React76.createElement(RemoveAccountDialog, { account: removeAccount, isActive: removeAccount.id === currentId, controller, onClose: /* @__PURE__ */ __name(() => setRemoveId(null), "onClose") })
+        );
+      }, "AccountsView");
+      AccountsView.displayName = "AccountsView";
+      GitConfigView = /* @__PURE__ */ __name(({ controller, options: options2, onOptionsChange, onOpenAccounts }) => {
+        var _a4, _b3, _c2, _d, _e2;
+        const { accounts, current, status: status2, busy, needsSignin, error: error3, notice, warnings, signinFeedback } = controller;
+        const anyBusy = busy !== null;
+        const needsSigninList = signinUsers(accounts, status2, needsSignin);
+        const activeAccount = (_a4 = current !== null && current !== void 0 ? current : accounts.find((account) => account.isDefault)) !== null && _a4 !== void 0 ? _a4 : null;
+        const signedIn = (_b3 = status2 === null || status2 === void 0 ? void 0 : status2.ghSignedInAccounts) !== null && _b3 !== void 0 ? _b3 : [];
+        const applying = activeAccount ? busy === `switch:${activeAccount.id}` : false;
+        const pushMode = (status2 === null || status2 === void 0 ? void 0 : status2.repoPushAccount) ? "Per-project credentials" : (status2 === null || status2 === void 0 ? void 0 : status2.pushAccount) ? "Active gh account" : (status2 === null || status2 === void 0 ? void 0 : status2.ghAvailable) === false ? "gh CLI unavailable" : "Not configured";
+        const setOption = /* @__PURE__ */ __name((key, value2) => {
+          onOptionsChange(Object.assign(Object.assign({}, options2), { [key]: value2 }));
+        }, "setOption");
+        return React76.createElement(
+          "div",
+          { className: "wa-view wa-git-view" },
+          React76.createElement(
+            "div",
+            { className: "wa-view-head" },
+            React76.createElement(
+              "div",
+              { className: "wa-view-title-wrap" },
+              React76.createElement("h2", { className: "wa-view-title" }, "Git configuration"),
+              React76.createElement("p", { className: "wa-view-sub" }, "Identity, GitHub authentication and push behavior for this project")
+            )
+          ),
+          error3 && React76.createElement(
+            WaAlert,
+            { tone: "error" },
+            React76.createElement("div", null, error3),
+            React76.createElement("button", { type: "button", className: "wa-link-btn", onClick: /* @__PURE__ */ __name(() => void controller.load(true), "onClick") }, "Retry")
+          ),
+          warnings.length > 0 && React76.createElement(WaAlert, { tone: "warning" }, warnings.map((warning2) => React76.createElement("div", { key: warning2 }, warning2))),
+          notice && !signinFeedback && React76.createElement(WaAlert, { tone: "success" }, notice),
+          React76.createElement(
+            "section",
+            { className: "wa-group", "aria-labelledby": "wa-git-identity-title" },
+            React76.createElement(
+              "div",
+              { className: "wa-group-head" },
+              React76.createElement("span", { className: "wa-group-index" }, "1"),
+              React76.createElement(
+                "div",
+                null,
+                React76.createElement("h3", { id: "wa-git-identity-title", className: "wa-group-title" }, "Account Identity"),
+                React76.createElement("p", { className: "wa-group-sub" }, "Who commits in this repository")
+              )
+            ),
+            React76.createElement(
+              "div",
+              { className: "wa-card" },
+              React76.createElement(
+                "div",
+                { className: "wa-state-card" },
+                React76.createElement(
+                  "div",
+                  { className: "wa-kv-row" },
+                  React76.createElement("span", { className: "wa-kv-key" }, "Project commits as"),
+                  React76.createElement("span", { className: "wa-kv-val", title: commitLabel(status2) }, commitLabel(status2))
+                ),
+                React76.createElement(
+                  "div",
+                  { className: "wa-kv-row" },
+                  React76.createElement("span", { className: "wa-kv-key" }, "Account"),
+                  React76.createElement(
+                    "span",
+                    { className: "wa-kv-val" },
+                    activeAccount ? activeAccount.name : "No active account",
+                    (activeAccount === null || activeAccount === void 0 ? void 0 : activeAccount.isDefault) && React76.createElement("span", { className: "wa-badge wa-badge-inline" }, "Default")
+                  )
+                )
+              ),
+              React76.createElement(WaSwitch, { checked: options2.applyGitLocal, onChange: /* @__PURE__ */ __name((checked) => setOption("applyGitLocal", checked), "onChange"), label: "Commit as this account in this project", description: "Writes user.name and user.email to this repository's local .git/config." }),
+              React76.createElement(WaSwitch, { checked: options2.applyGitGlobal, onChange: /* @__PURE__ */ __name((checked) => setOption("applyGitGlobal", checked), "onChange"), tone: "warning", label: "Also change my global Git identity", description: "Updates ~/.gitconfig for every Git repository on this computer." }),
+              options2.applyGitGlobal && React76.createElement(WaAlert, { tone: "warning", className: "wa-inline-alert" }, "Global identity affects all repositories on this machine, not just this project.")
+            )
+          ),
+          React76.createElement(
+            "section",
+            { className: "wa-group", "aria-labelledby": "wa-git-auth-title" },
+            React76.createElement(
+              "div",
+              { className: "wa-group-head" },
+              React76.createElement("span", { className: "wa-group-index" }, "2"),
+              React76.createElement(
+                "div",
+                null,
+                React76.createElement("h3", { id: "wa-git-auth-title", className: "wa-group-title" }, "GitHub Authentication"),
+                React76.createElement("p", { className: "wa-group-sub" }, "gh CLI login used for pushes and GitHub commands")
+              )
+            ),
+            React76.createElement(
+              "div",
+              { className: "wa-card" },
+              React76.createElement(
+                "div",
+                { className: "wa-state-card" },
+                React76.createElement(
+                  "div",
+                  { className: "wa-kv-row" },
+                  React76.createElement("span", { className: "wa-kv-key" }, "gh active account"),
+                  React76.createElement("span", { className: `wa-kv-val ${status2 && !status2.ghAvailable ? "wa-tone-warn" : ""}` }, ghActiveLabel(status2))
+                ),
+                React76.createElement(
+                  "div",
+                  { className: "wa-kv-row" },
+                  React76.createElement("span", { className: "wa-kv-key" }, "Signed in"),
+                  React76.createElement("span", { className: "wa-kv-val" }, signedIn.length > 0 ? signedIn.map((user) => React76.createElement("span", { key: user, className: "wa-chip wa-chip-ok" }, user)) : React76.createElement("span", { className: "wa-muted" }, (status2 === null || status2 === void 0 ? void 0 : status2.ghAvailable) === false ? "gh unavailable" : "None detected"))
+                )
+              ),
+              React76.createElement(WaSwitch, { checked: options2.applyGithubLogin, onChange: /* @__PURE__ */ __name((checked) => setOption("applyGithubLogin", checked), "onChange"), label: "Switch my GitHub login", description: "Runs gh auth switch so pushes and gh commands use the selected account." }),
+              signinFeedback && React76.createElement(WaAlert, { tone: "info", className: "wa-inline-alert" }, signinFeedback),
+              needsSigninList.length > 0 && React76.createElement("div", { className: "wa-signin-box" }, needsSigninList.map((username) => React76.createElement(
+                "div",
+                { className: "wa-signin-row", key: username },
+                React76.createElement(
+                  "span",
+                  null,
+                  "Not signed in as ",
+                  React76.createElement("strong", null, username)
+                ),
+                React76.createElement("button", { type: "button", className: "wa-btn wa-btn-sm", onClick: /* @__PURE__ */ __name(() => void controller.signin(username), "onClick"), disabled: anyBusy }, busy === `signin:${username}` ? "Opening\u2026" : "Sign in")
+              )))
+            )
+          ),
+          React76.createElement(
+            "section",
+            { className: "wa-group", "aria-labelledby": "wa-git-push-title" },
+            React76.createElement(
+              "div",
+              { className: "wa-group-head" },
+              React76.createElement("span", { className: "wa-group-index" }, "3"),
+              React76.createElement(
+                "div",
+                null,
+                React76.createElement("h3", { id: "wa-git-push-title", className: "wa-group-title" }, "Push Preferences"),
+                React76.createElement("p", { className: "wa-group-sub" }, "Which credentials Git uses when pushing")
+              )
+            ),
+            React76.createElement(
+              "div",
+              { className: "wa-card" },
+              React76.createElement(
+                "div",
+                { className: "wa-state-card" },
+                React76.createElement(
+                  "div",
+                  { className: "wa-kv-row" },
+                  React76.createElement("span", { className: "wa-kv-key" }, "Pushes as"),
+                  React76.createElement(
+                    "span",
+                    { className: "wa-kv-val" },
+                    (_c2 = status2 === null || status2 === void 0 ? void 0 : status2.pushAccount) !== null && _c2 !== void 0 ? _c2 : "Unknown",
+                    (status2 === null || status2 === void 0 ? void 0 : status2.repoPushAccount) && React76.createElement("span", { className: "wa-badge wa-badge-inline" }, "This project")
+                  )
+                ),
+                React76.createElement(
+                  "div",
+                  { className: "wa-kv-row" },
+                  React76.createElement("span", { className: "wa-kv-key" }, "Current mode"),
+                  React76.createElement("span", { className: "wa-kv-val" }, pushMode)
+                )
+              ),
+              (status2 === null || status2 === void 0 ? void 0 : status2.mismatch) && React76.createElement(
+                WaAlert,
+                { tone: "warning", className: "wa-inline-alert" },
+                "Commits as ",
+                (_d = status2.expectedAccount) !== null && _d !== void 0 ? _d : commitLabel(status2),
+                ", pushes as ",
+                (_e2 = status2.pushAccount) !== null && _e2 !== void 0 ? _e2 : "unknown",
+                "."
+              ),
+              React76.createElement(WaSwitch, { checked: options2.applyRepoCredentials, onChange: /* @__PURE__ */ __name((checked) => setOption("applyRepoCredentials", checked), "onChange"), label: "Use per-project push credentials", description: options2.applyRepoCredentials ? "On next switch: writes a repo-local credential helper that reads gh auth token for the selected account; other projects keep using the active gh login." : "Off: pushes use the active gh account; other projects and gh commands share that login." })
+            )
+          ),
+          React76.createElement(
+            "div",
+            { className: "wa-git-actions" },
+            React76.createElement("button", { type: "button", className: "wa-btn wa-btn-primary", onClick: /* @__PURE__ */ __name(() => {
+              if (activeAccount) {
+                void controller.switchAccount(activeAccount, options2);
+              }
+            }, "onClick"), disabled: !activeAccount || anyBusy }, applying ? "Applying\u2026" : activeAccount ? `Apply ${activeAccount.name} with these settings` : "No account to apply"),
+            React76.createElement("p", { className: "wa-hint" }, activeAccount ? "Applies the active account to this project using the options above." : "Add an account before applying Git settings."),
+            accounts.length === 0 && React76.createElement(
+              "button",
+              { type: "button", className: "wa-link-btn", onClick: onOpenAccounts },
+              React76.createElement(WaIcon, { name: "account" }),
+              React76.createElement("span", null, "Go to Accounts")
+            )
+          )
+        );
+      }, "GitConfigView");
+      GitConfigView.displayName = "GitConfigView";
+    }
+  });
+
+  // ../../theia-extensions/wonder-dev/lib/browser/wonder-sidebar-service.js
+  var __decorate216, WonderSidebarService;
+  var init_wonder_sidebar_service = __esm({
+    "../../theia-extensions/wonder-dev/lib/browser/wonder-sidebar-service.js"() {
+      init_Buffer();
+      init_inversify();
+      __decorate216 = function(decorators, target3, key, desc) {
+        var c4 = arguments.length, r4 = c4 < 3 ? target3 : desc === null ? desc = Object.getOwnPropertyDescriptor(target3, key) : desc, d4;
+        if (typeof Reflect === "object" && typeof Reflect.decorate === "function") r4 = Reflect.decorate(decorators, target3, key, desc);
+        else for (var i5 = decorators.length - 1; i5 >= 0; i5--) if (d4 = decorators[i5]) r4 = (c4 < 3 ? d4(r4) : c4 > 3 ? d4(target3, key, r4) : d4(target3, key)) || r4;
+        return c4 > 3 && r4 && Object.defineProperty(target3, key, r4), r4;
+      };
+      WonderSidebarService = class WonderSidebarService2 {
+        static {
+          __name(this, "WonderSidebarService");
+        }
+        constructor() {
+          this.view = "overview";
+          this.listeners = /* @__PURE__ */ new Set();
+        }
+        getView() {
+          return this.view;
+        }
+        setView(view) {
+          if (this.view === view) {
+            return;
+          }
+          this.view = view;
+          for (const listener of [...this.listeners]) {
+            listener(view);
+          }
+        }
+        onViewChanged(listener) {
+          this.listeners.add(listener);
+          return () => {
+            this.listeners.delete(listener);
+          };
+        }
+      };
+      WonderSidebarService = __decorate216([
+        Kt()
+      ], WonderSidebarService);
+    }
+  });
+
   // ../../theia-extensions/wonder-dev/lib/browser/wonder-sidebar-widget.js
   function sameRoot2(a4, b4) {
     const trim2 = /* @__PURE__ */ __name((value2) => value2.length > 1 && value2.endsWith("/") ? value2.slice(0, -1) : value2, "trim");
     return trim2(a4) === trim2(b4);
   }
-  var React75, __decorate216, __param209, WonderSidebarWidget_1, WonderSidebarWidget, WonderSidebarHost, WonderSidebarPanel;
+  var React77, __decorate217, __param209, WonderSidebarWidget_1, SIDEBAR_VIEWS, VIEW_ORDER, WonderSidebarWidget, WonderSidebarHost, ViewSwitcher, SidebarNoRoot, WonderSidebarPanel, OverviewView;
   var init_wonder_sidebar_widget = __esm({
     "../../theia-extensions/wonder-dev/lib/browser/wonder-sidebar-widget.js"() {
       init_Buffer();
-      React75 = __toESM(require_react2(), 1);
+      React77 = __toESM(require_react2(), 1);
       init_inversify();
       init_browser3();
       init_common2();
+      init_terminal_service();
       init_browser8();
       init_wonder_protocol();
       init_wonder_client_service();
       init_wonder_commands();
       init_wonder_graph_layout();
       init_wonder_ui_utils();
-      __decorate216 = function(decorators, target3, key, desc) {
+      init_wonder_accounts_ui();
+      init_wonder_sidebar_service();
+      init_wonder_ui_primitives();
+      __decorate217 = function(decorators, target3, key, desc) {
         var c4 = arguments.length, r4 = c4 < 3 ? target3 : desc === null ? desc = Object.getOwnPropertyDescriptor(target3, key) : desc, d4;
         if (typeof Reflect === "object" && typeof Reflect.decorate === "function") r4 = Reflect.decorate(decorators, target3, key, desc);
         else for (var i5 = decorators.length - 1; i5 >= 0; i5--) if (d4 = decorators[i5]) r4 = (c4 < 3 ? d4(r4) : c4 > 3 ? d4(target3, key, r4) : d4(target3, key)) || r4;
@@ -777752,25 +779035,34 @@ ${this.description}`;
           decorator(target3, key, paramIndex);
         };
       };
+      SIDEBAR_VIEWS = {
+        overview: { tab: "Overview", title: "Overview", caption: "Wonder project intelligence and actions", icon: "dashboard" },
+        accounts: { tab: "Accounts", title: "Accounts", caption: "Git and GitHub accounts for this project", icon: "account" },
+        git: { tab: "Git", title: "Git configuration", caption: "Identity, GitHub authentication and push preferences", icon: "git-branch" }
+      };
+      VIEW_ORDER = ["overview", "accounts", "git"];
       WonderSidebarWidget = WonderSidebarWidget_1 = class WonderSidebarWidget2 extends ReactWidget {
         static {
           __name(this, "WonderSidebarWidget");
         }
-        constructor(client, workspaceService, commandService) {
+        constructor(client, workspaceService, commandService, shell, terminal, sidebarService) {
           super();
           this.client = client;
           this.workspaceService = workspaceService;
           this.commandService = commandService;
+          this.shell = shell;
+          this.terminal = terminal;
+          this.sidebarService = sidebarService;
           this.scrollOptions = void 0;
           this.id = WonderSidebarWidget_1.ID;
           this.title.label = "Overview";
           this.title.caption = "Wonder project overview";
-          this.title.iconClass = codicon("type-hierarchy");
+          this.title.iconClass = codicon("graph");
           this.title.closable = false;
           this.addClass("wonder-sidebar-widget");
         }
         render() {
-          return React75.createElement(WonderSidebarHost, { widget: this });
+          return React77.createElement(WonderSidebarHost, { widget: this });
         }
         onAfterAttach(msg) {
           super.onAfterAttach(msg);
@@ -777778,36 +779070,125 @@ ${this.description}`;
         }
       };
       WonderSidebarWidget.ID = "wonder-sidebar";
-      WonderSidebarWidget = WonderSidebarWidget_1 = __decorate216([
+      WonderSidebarWidget = WonderSidebarWidget_1 = __decorate217([
         Kt(),
         __param209(0, Yt(WonderClientService)),
         __param209(1, Yt(WorkspaceService)),
-        __param209(2, Yt(CommandService))
+        __param209(2, Yt(CommandService)),
+        __param209(3, Yt(ApplicationShell)),
+        __param209(4, Yt(TerminalService)),
+        __param209(5, Yt(WonderSidebarService))
       ], WonderSidebarWidget);
       WonderSidebarHost = /* @__PURE__ */ __name(({ widget }) => {
         const roots = useWorkspaceRoots(widget.workspaceService);
         const { root, pick: pick5 } = usePickedRoot(roots);
-        return React75.createElement(WonderSidebarPanel, { key: root !== null && root !== void 0 ? root : "__no_workspace__", widget, root, roots, onSelectRoot: pick5 });
+        return React77.createElement(WonderSidebarPanel, { key: root !== null && root !== void 0 ? root : "__no_workspace__", widget, root, roots, onSelectRoot: pick5 });
       }, "WonderSidebarHost");
       WonderSidebarHost.displayName = "WonderSidebarHost";
+      ViewSwitcher = /* @__PURE__ */ __name(({ view, onChange }) => {
+        const onKeyDown = /* @__PURE__ */ __name((event) => {
+          var _a4;
+          let nextIndex;
+          const index3 = VIEW_ORDER.indexOf(view);
+          if (event.key === "ArrowRight" || event.key === "ArrowDown") {
+            nextIndex = (index3 + 1) % VIEW_ORDER.length;
+          } else if (event.key === "ArrowLeft" || event.key === "ArrowUp") {
+            nextIndex = (index3 - 1 + VIEW_ORDER.length) % VIEW_ORDER.length;
+          } else if (event.key === "Home") {
+            nextIndex = 0;
+          } else if (event.key === "End") {
+            nextIndex = VIEW_ORDER.length - 1;
+          }
+          if (nextIndex === void 0) {
+            return;
+          }
+          event.preventDefault();
+          const next = VIEW_ORDER[nextIndex];
+          onChange(next);
+          const buttons = event.currentTarget.querySelectorAll('[role="tab"]');
+          (_a4 = buttons[nextIndex]) === null || _a4 === void 0 ? void 0 : _a4.focus();
+        }, "onKeyDown");
+        return React77.createElement("div", { className: "wa-view-tabs", role: "tablist", "aria-label": "Wonder sidebar views", onKeyDown }, VIEW_ORDER.map((candidate) => {
+          const meta = SIDEBAR_VIEWS[candidate];
+          const active = candidate === view;
+          return React77.createElement(
+            "button",
+            { key: candidate, type: "button", role: "tab", id: `wa-view-tab-${candidate}`, "aria-selected": active, "aria-controls": `wa-view-panel-${candidate}`, tabIndex: active ? 0 : -1, "data-wa-view": candidate, className: `wa-view-tab${active ? " is-active" : ""}`, title: meta.caption, onClick: /* @__PURE__ */ __name(() => onChange(candidate), "onClick") },
+            React77.createElement(WaIcon, { name: meta.icon, className: "wa-view-tab-icon" }),
+            React77.createElement("span", { className: "wa-view-tab-label" }, meta.tab)
+          );
+        }));
+      }, "ViewSwitcher");
+      ViewSwitcher.displayName = "ViewSwitcher";
+      SidebarNoRoot = /* @__PURE__ */ __name(({ icon, title: title2, message, widget }) => React77.createElement(
+        "div",
+        { className: "wa-empty-card wonder-sidebar-empty" },
+        React77.createElement(
+          "span",
+          { className: "wa-empty-icon" },
+          React77.createElement(WaIcon, { name: icon })
+        ),
+        React77.createElement("strong", null, title2),
+        React77.createElement("p", null, message),
+        React77.createElement("button", { type: "button", className: "wonder-btn wa-btn wa-btn-primary", onClick: /* @__PURE__ */ __name(() => {
+          void widget.commandService.executeCommand(WorkspaceCommands.OPEN_FOLDER.id).catch(() => void 0);
+        }, "onClick") }, "Open Folder\u2026")
+      ), "SidebarNoRoot");
+      SidebarNoRoot.displayName = "SidebarNoRoot";
       WonderSidebarPanel = /* @__PURE__ */ __name(({ widget, root, roots, onSelectRoot }) => {
+        const [view, setView] = React77.useState(() => widget.sidebarService.getView());
+        const [gitOptions, setGitOptions] = React77.useState(DEFAULT_SWITCH_OPTIONS);
+        React77.useEffect(() => widget.sidebarService.onViewChanged(setView), [widget.sidebarService]);
+        const changeView = React77.useCallback((next) => {
+          widget.sidebarService.setView(next);
+        }, [widget.sidebarService]);
+        React77.useEffect(() => {
+          const meta = SIDEBAR_VIEWS[view];
+          if (widget.title.label !== meta.title) {
+            widget.title.label = meta.title;
+          }
+          if (widget.title.caption !== meta.caption) {
+            widget.title.caption = meta.caption;
+          }
+        }, [view, widget]);
+        const controller = useAccountsController({
+          client: widget.client,
+          workspaceRoot: root,
+          shell: widget.shell,
+          terminal: widget.terminal
+        });
+        return React77.createElement(
+          "div",
+          { className: "wonder-sidebar-root wa-shell" },
+          React77.createElement(ViewSwitcher, { view, onChange: changeView }),
+          React77.createElement(
+            "div",
+            { className: "wa-sidebar-scroll", role: "tabpanel", id: `wa-view-panel-${view}`, "aria-labelledby": `wa-view-tab-${view}` },
+            view === "overview" && (root ? React77.createElement(OverviewView, { widget, root, roots, onSelectRoot }) : React77.createElement(SidebarNoRoot, { icon: "graph", title: "No folder open", message: "Open a folder to see project intelligence from the Wonder engine.", widget })),
+            view === "accounts" && (root ? React77.createElement(AccountsView, { controller, options: gitOptions, onOpenGitConfig: /* @__PURE__ */ __name(() => changeView("git"), "onOpenGitConfig") }) : React77.createElement(SidebarNoRoot, { icon: "account", title: "No folder open", message: "Open a folder to manage Git and GitHub accounts for the project.", widget })),
+            view === "git" && (root ? React77.createElement(GitConfigView, { controller, options: gitOptions, onOptionsChange: setGitOptions, onOpenAccounts: /* @__PURE__ */ __name(() => changeView("accounts"), "onOpenAccounts") }) : React77.createElement(SidebarNoRoot, { icon: "git-branch", title: "No folder open", message: "Open a folder to configure Git identity, GitHub authentication and push preferences.", widget }))
+          )
+        );
+      }, "WonderSidebarPanel");
+      WonderSidebarPanel.displayName = "WonderSidebarPanel";
+      OverviewView = /* @__PURE__ */ __name(({ widget, root, roots, onSelectRoot }) => {
         const { client, commandService } = widget;
-        const [status2, setStatus] = React75.useState(void 0);
-        const [statusError, setStatusError] = React75.useState(null);
-        const [exclusions, setExclusions] = React75.useState(void 0);
-        const [exclusionsError, setExclusionsError] = React75.useState(null);
-        const [diagnostics, setDiagnostics] = React75.useState([]);
-        const [diagMeta, setDiagMeta] = React75.useState(null);
-        const [diagnosticsError, setDiagnosticsError] = React75.useState(null);
-        const [changes, setChanges] = React75.useState(void 0);
-        const [changesError, setChangesError] = React75.useState(null);
-        const [resolution, setResolution] = React75.useState(void 0);
-        const [resolutionError, setResolutionError] = React75.useState(null);
-        const [engineState, setEngineState] = React75.useState(null);
-        const [loading, setLoading] = React75.useState(false);
-        const [reloadTick, setReloadTick] = React75.useState(0);
-        const canonRootRef = React75.useRef(void 0);
-        React75.useEffect(() => {
+        const [status2, setStatus] = React77.useState(void 0);
+        const [statusError, setStatusError] = React77.useState(null);
+        const [exclusions, setExclusions] = React77.useState(void 0);
+        const [exclusionsError, setExclusionsError] = React77.useState(null);
+        const [diagnostics, setDiagnostics] = React77.useState([]);
+        const [diagMeta, setDiagMeta] = React77.useState(null);
+        const [diagnosticsError, setDiagnosticsError] = React77.useState(null);
+        const [changes, setChanges] = React77.useState(void 0);
+        const [changesError, setChangesError] = React77.useState(null);
+        const [resolution, setResolution] = React77.useState(void 0);
+        const [resolutionError, setResolutionError] = React77.useState(null);
+        const [engineState, setEngineState] = React77.useState(null);
+        const [loading, setLoading] = React77.useState(false);
+        const [reloadTick, setReloadTick] = React77.useState(0);
+        const canonRootRef = React77.useRef(void 0);
+        React77.useEffect(() => {
           if (!root) {
             return void 0;
           }
@@ -777995,97 +779376,115 @@ ${this.description}`;
         const runCommand = /* @__PURE__ */ __name((id6) => {
           void commandService.executeCommand(id6).catch(() => void 0);
         }, "runCommand");
-        if (!root) {
-          return React75.createElement(
-            "div",
-            { className: "wonder-sidebar-root" },
-            React75.createElement(
-              "div",
-              { className: "wonder-sidebar-empty" },
-              React75.createElement("p", { className: "wonder-muted" }, "Open a folder to see project intelligence from the Wonder engine."),
-              React75.createElement("button", { type: "button", className: "wonder-btn", onClick: /* @__PURE__ */ __name(() => runCommand(WorkspaceCommands.OPEN_FOLDER.id), "onClick") }, "Open Folder\u2026")
-            )
-          );
-        }
         const fresh = freshnessDisplay(status2 === null || status2 === void 0 ? void 0 : status2.freshness);
         const segments = root.split("/").filter(Boolean);
         const projectName = segments.length > 0 ? segments[segments.length - 1] : root;
         const chipText = status2 ? `${fresh.glyph} ${fresh.text}` : loading ? "Starting\u2026" : statusError ? "Unavailable" : "Idle";
         const chipTone = status2 ? fresh.tone : statusError ? "bad" : "warn";
-        return React75.createElement(
+        return React77.createElement(
           "div",
-          { className: "wonder-sidebar-root" },
-          React75.createElement(
+          { className: "wa-overview" },
+          React77.createElement(
             "div",
-            { className: "wonder-side-header" },
-            roots.length > 1 ? React75.createElement("select", { className: "wonder-select wonder-root-picker", value: root, "aria-label": "Workspace folder", title: root, onChange: /* @__PURE__ */ __name((event) => onSelectRoot(event.target.value), "onChange") }, roots.map((candidate) => {
+            { className: "wonder-side-header wa-overview-head" },
+            roots.length > 1 ? React77.createElement("select", { className: "wonder-select wonder-root-picker wa-select", value: root, "aria-label": "Workspace folder", title: root, onChange: /* @__PURE__ */ __name((event) => onSelectRoot(event.target.value), "onChange") }, roots.map((candidate) => {
               var _a4;
-              return React75.createElement("option", { key: candidate, value: candidate }, (_a4 = candidate.split("/").filter(Boolean).pop()) !== null && _a4 !== void 0 ? _a4 : candidate);
-            })) : React75.createElement("span", { className: "wonder-side-project mono", title: root }, projectName),
-            React75.createElement("span", { className: `wonder-chip wonder-chip-${chipTone}` }, chipText)
+              return React77.createElement("option", { key: candidate, value: candidate }, (_a4 = candidate.split("/").filter(Boolean).pop()) !== null && _a4 !== void 0 ? _a4 : candidate);
+            })) : React77.createElement("span", { className: "wonder-side-project mono wa-project", title: root }, projectName),
+            React77.createElement("span", { className: `wonder-chip wonder-chip-${chipTone} wa-status-chip` }, chipText)
           ),
-          engineState && engineState.state !== "ready" && React75.createElement(
+          engineState && engineState.state !== "ready" && React77.createElement(
             "p",
             { className: "wonder-muted wonder-side-note" },
             DAEMON_STATE_LABEL[engineState.state],
             engineState.message ? ` \u2014 ${engineState.message}` : "",
             engineState.restarts > 0 ? ` (restarts: ${engineState.restarts})` : ""
           ),
-          statusError && React75.createElement(
+          statusError && React77.createElement(
             "div",
-            { className: "wonder-card wonder-error-card" },
-            React75.createElement("p", { className: "wonder-error wonder-small" }, statusError),
-            React75.createElement("button", { type: "button", className: "wonder-btn wonder-btn-ghost", onClick: /* @__PURE__ */ __name(() => setReloadTick((tick) => tick + 1), "onClick"), disabled: loading }, loading ? "Retrying\u2026" : "Retry")
+            { className: "wonder-card wonder-error-card wa-error-card" },
+            React77.createElement("p", { className: "wonder-error wonder-small" }, statusError),
+            React77.createElement("button", { type: "button", className: "wonder-btn wonder-btn-ghost wa-btn wa-btn-ghost wa-btn-sm", onClick: /* @__PURE__ */ __name(() => setReloadTick((tick) => tick + 1), "onClick"), disabled: loading }, loading ? "Retrying\u2026" : "Retry")
           ),
-          React75.createElement(
+          React77.createElement(
             "div",
-            { className: "wonder-stats" },
-            React75.createElement(
+            { className: "wonder-stats wa-stats" },
+            React77.createElement(
               "div",
-              { className: "wonder-stat" },
-              React75.createElement("span", { className: "wonder-stat-value" }, status2 ? status2.nodes.toLocaleString() : "\u2014"),
-              React75.createElement("span", { className: "wonder-muted wonder-small" }, "Nodes")
+              { className: "wonder-stat wa-stat" },
+              React77.createElement("span", { className: "wonder-stat-value wa-stat-value" }, status2 ? status2.nodes.toLocaleString() : "\u2014"),
+              React77.createElement("span", { className: "wonder-muted wonder-small wa-stat-label" }, "Nodes")
             ),
-            React75.createElement(
+            React77.createElement(
               "div",
-              { className: "wonder-stat" },
-              React75.createElement("span", { className: "wonder-stat-value" }, status2 ? status2.excludedSeen.toLocaleString() : "\u2014"),
-              React75.createElement("span", { className: "wonder-muted wonder-small" }, "Excluded")
+              { className: "wonder-stat wa-stat" },
+              React77.createElement("span", { className: "wonder-stat-value wa-stat-value" }, status2 ? status2.excludedSeen.toLocaleString() : "\u2014"),
+              React77.createElement("span", { className: "wonder-muted wonder-small wa-stat-label" }, "Excluded")
             ),
-            React75.createElement(
+            React77.createElement(
               "div",
-              { className: "wonder-stat" },
-              React75.createElement("span", { className: "wonder-stat-value" }, status2 ? status2.watchedDirs.toLocaleString() : "\u2014"),
-              React75.createElement("span", { className: "wonder-muted wonder-small" }, "Watched folders")
+              { className: "wonder-stat wa-stat" },
+              React77.createElement("span", { className: "wonder-stat-value wa-stat-value" }, status2 ? status2.watchedDirs.toLocaleString() : "\u2014"),
+              React77.createElement("span", { className: "wonder-muted wonder-small wa-stat-label" }, "Watched folders")
             ),
-            React75.createElement(
+            React77.createElement(
               "div",
-              { className: "wonder-stat" },
-              React75.createElement("span", { className: "wonder-stat-value" }, status2 ? status2.generation.toLocaleString() : "\u2014"),
-              React75.createElement("span", { className: "wonder-muted wonder-small" }, "Generation")
+              { className: "wonder-stat wa-stat" },
+              React77.createElement("span", { className: "wonder-stat-value wa-stat-value" }, status2 ? status2.generation.toLocaleString() : "\u2014"),
+              React77.createElement("span", { className: "wonder-muted wonder-small wa-stat-label" }, "Generation")
             )
           ),
-          React75.createElement(
+          React77.createElement(
             "div",
-            { className: "wonder-side-actions wonder-actions-primary" },
-            React75.createElement("button", { type: "button", className: "wonder-btn", onClick: /* @__PURE__ */ __name(() => runCommand(WonderCommands.OPEN_GRAPH.id), "onClick") }, "Open Wonder Graph")
+            { className: "wonder-side-actions wonder-actions-primary wa-actions-primary" },
+            React77.createElement(
+              "button",
+              { type: "button", className: "wonder-btn wa-btn wa-btn-primary wa-block-btn", onClick: /* @__PURE__ */ __name(() => runCommand(WonderCommands.OPEN_GRAPH.id), "onClick") },
+              React77.createElement(WaIcon, { name: "graph" }),
+              React77.createElement("span", null, "Open Wonder Graph")
+            )
           ),
-          React75.createElement(
+          React77.createElement(
             "div",
-            { className: "wonder-side-actions" },
-            React75.createElement("button", { type: "button", className: "wonder-btn wonder-btn-ghost", onClick: /* @__PURE__ */ __name(() => runCommand(WonderCommands.RESCAN.id), "onClick") }, "Rescan"),
-            React75.createElement("button", { type: "button", className: "wonder-btn wonder-btn-ghost", onClick: /* @__PURE__ */ __name(() => runCommand(WonderCommands.EXPORT_SNAPSHOT.id), "onClick") }, "Export Snapshot\u2026"),
-            React75.createElement("button", { type: "button", className: "wonder-btn wonder-btn-ghost", onClick: /* @__PURE__ */ __name(() => runCommand(WonderCommands.EXPLAIN_EXCLUSION.id), "onClick") }, "Explain Exclusion\u2026"),
-            React75.createElement("button", { type: "button", className: "wonder-btn wonder-btn-ghost", onClick: /* @__PURE__ */ __name(() => runCommand(WonderCommands.SHOW_DIAGNOSTICS.id), "onClick") }, "Show Diagnostics"),
-            React75.createElement("button", { type: "button", className: "wonder-btn wonder-btn-ghost", onClick: /* @__PURE__ */ __name(() => runCommand(WonderCommands.RESTART_ENGINE.id), "onClick") }, "Restart Engine")
+            { className: "wonder-side-actions wa-actions-list" },
+            React77.createElement(
+              "button",
+              { type: "button", className: "wonder-btn wonder-btn-ghost wa-btn wa-btn-quiet", onClick: /* @__PURE__ */ __name(() => runCommand(WonderCommands.RESCAN.id), "onClick") },
+              React77.createElement(WaIcon, { name: "refresh" }),
+              React77.createElement("span", null, "Rescan")
+            ),
+            React77.createElement(
+              "button",
+              { type: "button", className: "wonder-btn wonder-btn-ghost wa-btn wa-btn-quiet", onClick: /* @__PURE__ */ __name(() => runCommand(WonderCommands.EXPORT_SNAPSHOT.id), "onClick") },
+              React77.createElement(WaIcon, { name: "cloud-download" }),
+              React77.createElement("span", null, "Export Snapshot\u2026")
+            ),
+            React77.createElement(
+              "button",
+              { type: "button", className: "wonder-btn wonder-btn-ghost wa-btn wa-btn-quiet", onClick: /* @__PURE__ */ __name(() => runCommand(WonderCommands.EXPLAIN_EXCLUSION.id), "onClick") },
+              React77.createElement(WaIcon, { name: "question" }),
+              React77.createElement("span", null, "Explain Exclusion\u2026")
+            ),
+            React77.createElement(
+              "button",
+              { type: "button", className: "wonder-btn wonder-btn-ghost wa-btn wa-btn-quiet", onClick: /* @__PURE__ */ __name(() => runCommand(WonderCommands.SHOW_DIAGNOSTICS.id), "onClick") },
+              React77.createElement(WaIcon, { name: "output" }),
+              React77.createElement("span", null, "Show Diagnostics")
+            ),
+            React77.createElement(
+              "button",
+              { type: "button", className: "wonder-btn wonder-btn-ghost wa-btn wa-btn-quiet", onClick: /* @__PURE__ */ __name(() => runCommand(WonderCommands.RESTART_ENGINE.id), "onClick") },
+              React77.createElement(WaIcon, { name: "debug-restart" }),
+              React77.createElement("span", null, "Restart Engine")
+            )
           ),
-          exclusions && React75.createElement(
+          exclusions && React77.createElement(
             "div",
-            { className: "wonder-section" },
-            React75.createElement("h3", { className: "wonder-side-subtitle" }, "Exclusions"),
-            React75.createElement(
+            { className: "wonder-section wa-section" },
+            React77.createElement("h3", { className: "wonder-side-subtitle wa-section-title" }, "Exclusions"),
+            React77.createElement(
               "p",
-              { className: "wonder-muted wonder-small" },
+              { className: "wonder-muted wonder-small wa-section-copy" },
               ".mapignore: ",
               exclusions.mapignore ? "found" : "none",
               " \xB7 .gitignore:",
@@ -778097,14 +779496,14 @@ ${this.description}`;
               " paths skipped in the last scan"
             )
           ),
-          exclusionsError && React75.createElement("p", { className: "wonder-error wonder-small" }, exclusionsError),
-          React75.createElement(
+          exclusionsError && React77.createElement("p", { className: "wonder-error wonder-small" }, exclusionsError),
+          React77.createElement(
             "div",
-            { className: "wonder-section" },
-            React75.createElement("h3", { className: "wonder-side-subtitle" }, "Resolution"),
-            resolutionError ? React75.createElement("p", { className: "wonder-error wonder-small" }, resolutionError) : resolution ? React75.createElement(
+            { className: "wonder-section wa-section" },
+            React77.createElement("h3", { className: "wonder-side-subtitle wa-section-title" }, "Resolution"),
+            resolutionError ? React77.createElement("p", { className: "wonder-error wonder-small" }, resolutionError) : resolution ? React77.createElement(
               "p",
-              { className: "wonder-muted wonder-small" },
+              { className: "wonder-muted wonder-small wa-section-copy" },
               resolution.features.length > 0 ? resolution.features.join(" \xB7 ") : "structural only",
               " \xB7 ",
               "tsconfig ",
@@ -778116,13 +779515,13 @@ ${this.description}`;
               resolution.cargoWorkspace,
               " \xB7 unresolved local ",
               resolution.unresolvedLocal
-            ) : React75.createElement("p", { className: "wonder-muted wonder-small" }, "Loading\u2026")
+            ) : React77.createElement("p", { className: "wonder-muted wonder-small" }, "Loading\u2026")
           ),
-          React75.createElement(
+          React77.createElement(
             "div",
-            { className: "wonder-section" },
-            React75.createElement("h3", { className: "wonder-side-subtitle" }, "Recent changes"),
-            changesError ? React75.createElement("p", { className: "wonder-error wonder-small" }, changesError) : changes && changes.changes.length > 0 ? React75.createElement("ul", { className: "wonder-list" }, changes.changes.slice(0, 6).map((change, index3) => {
+            { className: "wonder-section wa-section" },
+            React77.createElement("h3", { className: "wonder-side-subtitle wa-section-title" }, "Recent changes"),
+            changesError ? React77.createElement("p", { className: "wonder-error wonder-small" }, changesError) : changes && changes.changes.length > 0 ? React77.createElement("ul", { className: "wonder-list wa-list" }, changes.changes.slice(0, 6).map((change, index3) => {
               var _a4, _b3, _c2, _d;
               const parts2 = [];
               if (change.added.length > 0) {
@@ -778135,76 +779534,46 @@ ${this.description}`;
                 parts2.push(`\u2194${change.renamed.length} moved`);
               }
               const sample = (_d = (_b3 = (_a4 = change.added[0]) !== null && _a4 !== void 0 ? _a4 : change.removed[0]) !== null && _b3 !== void 0 ? _b3 : (_c2 = change.renamed[0]) === null || _c2 === void 0 ? void 0 : _c2[1]) !== null && _d !== void 0 ? _d : "";
-              return React75.createElement(
+              return React77.createElement(
                 "li",
                 { key: `${change.generation}-${change.atMs}-${index3}` },
-                React75.createElement("span", { className: "wonder-muted" }, fmtTime(change.atMs)),
+                React77.createElement("span", { className: "wonder-muted" }, fmtTime(change.atMs)),
                 " ",
                 parts2.join(", "),
                 " ",
-                sample && React75.createElement("code", { className: "wonder-code" }, sample)
+                sample && React77.createElement("code", { className: "wonder-code" }, sample)
               );
-            })) : React75.createElement("p", { className: "wonder-muted wonder-small" }, "No changes since the first scan.")
+            })) : React77.createElement("p", { className: "wonder-muted wonder-small" }, "No changes since the first scan.")
           ),
-          React75.createElement(
+          React77.createElement(
             "div",
-            { className: "wonder-section" },
-            React75.createElement("h3", { className: "wonder-side-subtitle" }, "Diagnostics"),
-            (diagMeta === null || diagMeta === void 0 ? void 0 : diagMeta.watcherError) && React75.createElement("p", { className: "wonder-error wonder-small" }, diagMeta.watcherError),
-            (diagMeta === null || diagMeta === void 0 ? void 0 : diagMeta.engineError) && React75.createElement("p", { className: "wonder-error wonder-small" }, diagMeta.engineError),
-            diagnosticsError ? React75.createElement("p", { className: "wonder-error wonder-small" }, diagnosticsError) : diagnostics.length > 0 ? React75.createElement("ul", { className: "wonder-list" }, diagnostics.slice(0, 6).map((item, index3) => React75.createElement(
+            { className: "wonder-section wa-section" },
+            React77.createElement("h3", { className: "wonder-side-subtitle wa-section-title" }, "Diagnostics"),
+            (diagMeta === null || diagMeta === void 0 ? void 0 : diagMeta.watcherError) && React77.createElement("p", { className: "wonder-error wonder-small" }, diagMeta.watcherError),
+            (diagMeta === null || diagMeta === void 0 ? void 0 : diagMeta.engineError) && React77.createElement("p", { className: "wonder-error wonder-small" }, diagMeta.engineError),
+            diagnosticsError ? React77.createElement("p", { className: "wonder-error wonder-small" }, diagnosticsError) : diagnostics.length > 0 ? React77.createElement("ul", { className: "wonder-list wa-list" }, diagnostics.slice(0, 6).map((item, index3) => React77.createElement(
               "li",
               { key: `${item.atMs}-${index3}` },
-              React75.createElement("span", { className: "wonder-muted" }, fmtTime(item.atMs)),
+              React77.createElement("span", { className: "wonder-muted" }, fmtTime(item.atMs)),
               " ",
-              React75.createElement("span", { className: "wonder-tag" }, item.level),
+              React77.createElement("span", { className: "wonder-tag" }, item.level),
               " ",
               item.message
-            ))) : React75.createElement("p", { className: "wonder-muted wonder-small" }, "Nothing to report.")
+            ))) : React77.createElement("p", { className: "wonder-muted wonder-small" }, "Nothing to report.")
           )
         );
-      }, "WonderSidebarPanel");
-      WonderSidebarPanel.displayName = "WonderSidebarPanel";
+      }, "OverviewView");
+      OverviewView.displayName = "OverviewView";
       __name(sameRoot2, "sameRoot");
     }
   });
 
   // ../../theia-extensions/wonder-dev/lib/browser/wonder-accounts-widget.js
-  function commitLabel(status2) {
-    var _a4, _b3;
-    if (status2.commitName && status2.commitEmail) {
-      return `${status2.commitName} <${status2.commitEmail}>`;
-    }
-    return (_b3 = (_a4 = status2.commitEmail) !== null && _a4 !== void 0 ? _a4 : status2.commitName) !== null && _b3 !== void 0 ? _b3 : "not configured";
-  }
-  function describeSwitch(result, account) {
-    var _a4, _b3, _c2;
-    const changes = [];
-    if (result.gitWrittenLocal) {
-      changes.push(`this project commits as ${account.gitName} <${account.gitEmail}>`);
-    }
-    if (result.gitWrittenGlobal) {
-      changes.push("global git identity updated");
-    }
-    if (result.githubLoginSwitched) {
-      changes.push(`gh active account is now ${(_a4 = result.githubActiveAccount) !== null && _a4 !== void 0 ? _a4 : account.githubUsername}`);
-    } else if (result.githubActiveAccount) {
-      changes.push(`gh active account already ${result.githubActiveAccount}`);
-    }
-    if (result.repoCredentialsWritten) {
-      changes.push(`this project pushes as ${account.githubUsername}`);
-    }
-    if (changes.length === 0) {
-      return `Switched to ${account.name} (nothing changed).`;
-    }
-    const who = (_c2 = (_b3 = result.githubActiveAccount) !== null && _b3 !== void 0 ? _b3 : account.githubUsername) !== null && _c2 !== void 0 ? _c2 : account.gitName;
-    return `Now committing and pushing as ${who}: ${changes.join("; ")}.`;
-  }
-  var React76, __decorate217, __param210, WonderAccountsWidget_1, WonderAccountsWidget, WonderAccountsHost, WonderAccountsPanel;
+  var React78, __decorate218, __param210, WonderAccountsWidget_1, WonderAccountsWidget, WonderAccountsHost, WonderAccountsPanel;
   var init_wonder_accounts_widget = __esm({
     "../../theia-extensions/wonder-dev/lib/browser/wonder-accounts-widget.js"() {
       init_Buffer();
-      React76 = __toESM(require_react2(), 1);
+      React78 = __toESM(require_react2(), 1);
       init_inversify();
       init_browser3();
       init_common2();
@@ -778212,7 +779581,8 @@ ${this.description}`;
       init_terminal_service();
       init_wonder_client_service();
       init_wonder_ui_utils();
-      __decorate217 = function(decorators, target3, key, desc) {
+      init_wonder_accounts_ui();
+      __decorate218 = function(decorators, target3, key, desc) {
         var c4 = arguments.length, r4 = c4 < 3 ? target3 : desc === null ? desc = Object.getOwnPropertyDescriptor(target3, key) : desc, d4;
         if (typeof Reflect === "object" && typeof Reflect.decorate === "function") r4 = Reflect.decorate(decorators, target3, key, desc);
         else for (var i5 = decorators.length - 1; i5 >= 0; i5--) if (d4 = decorators[i5]) r4 = (c4 < 3 ? d4(r4) : c4 > 3 ? d4(target3, key, r4) : d4(target3, key)) || r4;
@@ -778243,7 +779613,7 @@ ${this.description}`;
           this.addClass("wonder-accounts-widget");
         }
         render() {
-          return React76.createElement(WonderAccountsHost, { widget: this });
+          return React78.createElement(WonderAccountsHost, { widget: this });
         }
         onAfterAttach(msg) {
           super.onAfterAttach(msg);
@@ -778251,7 +779621,7 @@ ${this.description}`;
         }
       };
       WonderAccountsWidget.ID = "wonder-accounts";
-      WonderAccountsWidget = WonderAccountsWidget_1 = __decorate217([
+      WonderAccountsWidget = WonderAccountsWidget_1 = __decorate218([
         Kt(),
         __param210(0, Yt(WonderClientService)),
         __param210(1, Yt(WorkspaceService)),
@@ -778261,377 +779631,43 @@ ${this.description}`;
       ], WonderAccountsWidget);
       WonderAccountsHost = /* @__PURE__ */ __name(({ widget }) => {
         const roots = useWorkspaceRoots(widget.workspaceService);
-        const { root, pick: pick5 } = usePickedRoot(roots);
-        return React76.createElement(WonderAccountsPanel, { key: root !== null && root !== void 0 ? root : "__no_workspace__", widget, root, roots, onSelectRoot: pick5 });
+        const { root } = usePickedRoot(roots);
+        return React78.createElement(WonderAccountsPanel, { key: root !== null && root !== void 0 ? root : "__no_workspace__", widget, root });
       }, "WonderAccountsHost");
       WonderAccountsHost.displayName = "WonderAccountsHost";
-      __name(commitLabel, "commitLabel");
-      __name(describeSwitch, "describeSwitch");
       WonderAccountsPanel = /* @__PURE__ */ __name(({ widget, root }) => {
-        var _a4, _b3, _c2, _d, _e2, _f;
-        const { client } = widget;
-        const [accounts, setAccounts] = React76.useState([]);
-        const [current, setCurrent] = React76.useState(null);
-        const [status2, setStatus] = React76.useState(null);
-        const [loading, setLoading] = React76.useState(false);
-        const [error3, setError] = React76.useState(null);
-        const [notice, setNotice] = React76.useState(null);
-        const [needsSignin, setNeedsSignin] = React76.useState(null);
-        const [name2, setName] = React76.useState("");
-        const [gitName, setGitName] = React76.useState("");
-        const [gitEmail, setGitEmail] = React76.useState("");
-        const [githubUsername, setGithubUsername] = React76.useState("");
-        const [isDefault, setIsDefault] = React76.useState(false);
-        const [adding, setAdding] = React76.useState(false);
-        const [applyGitLocal, setApplyGitLocal] = React76.useState(true);
-        const [applyGitGlobal, setApplyGitGlobal] = React76.useState(false);
-        const [applyGithubLogin, setApplyGithubLogin] = React76.useState(true);
-        const [applyRepoCredentials, setApplyRepoCredentials] = React76.useState(false);
-        const load3 = React76.useCallback(async () => {
-          if (!root)
-            return;
-          setLoading(true);
-          setError(null);
-          try {
-            const [list2, cur, repoStatus] = await Promise.all([
-              client.accountsList(root),
-              client.accountsCurrent(root),
-              client.accountsStatus(root)
-            ]);
-            setAccounts(list2);
-            setCurrent(cur !== null && cur !== void 0 ? cur : null);
-            setStatus(repoStatus !== null && repoStatus !== void 0 ? repoStatus : null);
-          } catch (e2) {
-            setError(describeError(e2));
-          } finally {
-            setLoading(false);
-          }
-        }, [root, client]);
-        React76.useEffect(() => {
-          void load3();
-        }, [load3]);
-        const buildSwitchRequest = /* @__PURE__ */ __name((accountId) => ({
-          accountId,
-          applyGitLocal,
-          applyGitGlobal,
-          applyGithubLogin,
-          applyRepoCredentials,
-          workspaceRoot: root
-        }), "buildSwitchRequest");
-        const handleAdd = /* @__PURE__ */ __name(async (e2) => {
-          e2.preventDefault();
-          if (!root)
-            return;
-          setError(null);
-          setAdding(true);
-          try {
-            const request = {
-              name: name2,
-              gitName,
-              gitEmail,
-              githubUsername: githubUsername || void 0,
-              isDefault
-            };
-            await client.accountsCreate(root, request);
-            setName("");
-            setGitName("");
-            setGitEmail("");
-            setGithubUsername("");
-            setIsDefault(false);
-            await load3();
-          } catch (e3) {
-            setError(describeError(e3));
-          } finally {
-            setAdding(false);
-          }
-        }, "handleAdd");
-        const handleSwitch = /* @__PURE__ */ __name(async (account) => {
-          if (!root)
-            return;
-          setError(null);
-          setNotice(null);
-          setNeedsSignin(null);
-          try {
-            const res = await client.accountsSwitch(root, buildSwitchRequest(account.id));
-            await load3();
-            setNeedsSignin(res.githubNeedsSignin);
-            setNotice(describeSwitch(res, account));
-            if (res.warnings.length > 0) {
-              setError(res.warnings.join("\n"));
-            }
-            client.fireAccountsChanged();
-          } catch (e2) {
-            setError(describeError(e2));
-          }
-        }, "handleSwitch");
-        const handleSetDefault = /* @__PURE__ */ __name(async (account) => {
-          if (!root)
-            return;
-          setError(null);
-          setNotice(null);
-          setNeedsSignin(null);
-          try {
-            await client.accountsSetDefault(root, { accountId: account.id });
-            const res = await client.accountsSwitch(root, buildSwitchRequest(account.id));
-            await load3();
-            setNeedsSignin(res.githubNeedsSignin);
-            setNotice(describeSwitch(res, account));
-            if (res.warnings.length > 0) {
-              setError(res.warnings.join("\n"));
-            }
-            client.fireAccountsChanged();
-          } catch (e2) {
-            setError(describeError(e2));
-          }
-        }, "handleSetDefault");
-        const handleDelete = /* @__PURE__ */ __name(async (id6) => {
-          if (!root)
-            return;
-          if (!window.confirm("Delete this account?"))
-            return;
-          setError(null);
-          try {
-            await client.accountsDelete(root, { accountId: id6 });
-            await load3();
-            client.fireAccountsChanged();
-          } catch (e2) {
-            setError(describeError(e2));
-          }
-        }, "handleDelete");
-        const handleSignin = /* @__PURE__ */ __name(async (username) => {
-          if (!root)
-            return;
-          setError(null);
-          try {
-            const terminal = await widget.terminal.newTerminal({
-              title: `GitHub sign in (${username})`,
-              cwd: root,
-              iconClass: codicon("github"),
-              destroyTermOnClose: true
-            });
-            await widget.shell.addWidget(terminal, { area: "bottom" });
-            await widget.shell.activateWidget(terminal.id);
-            await terminal.start();
-            await terminal.executeCommand({
-              cwd: root,
-              args: ["gh", "auth", "login", "--hostname", "github.com", "--git-protocol", "https", "--web"]
-            });
-            setNotice(`Started gh auth login in the terminal for ${username}. Finish signing in there, then press Switch again.`);
-          } catch (e2) {
-            setError(describeError(e2));
-          }
-        }, "handleSignin");
+        const [view, setView] = React78.useState("accounts");
+        const [options2, setOptions2] = React78.useState(DEFAULT_SWITCH_OPTIONS);
+        const controller = useAccountsController({
+          client: widget.client,
+          workspaceRoot: root,
+          shell: widget.shell,
+          terminal: widget.terminal
+        });
         if (!root) {
-          return React76.createElement("div", { className: "wonder-accounts-empty" }, "No workspace root selected. Open a folder to manage accounts.");
-        }
-        const currentId = (_a4 = current === null || current === void 0 ? void 0 : current.id) !== null && _a4 !== void 0 ? _a4 : null;
-        const signedIn = new Set((_b3 = status2 === null || status2 === void 0 ? void 0 : status2.ghSignedInAccounts) !== null && _b3 !== void 0 ? _b3 : []);
-        const needsSigninUsers = /* @__PURE__ */ new Set();
-        for (const account of accounts) {
-          if (account.githubUsername && status2 && !status2.ghAvailable) {
-            continue;
-          }
-          if (account.githubUsername && status2 && !signedIn.has(account.githubUsername)) {
-            needsSigninUsers.add(account.githubUsername);
-          }
-        }
-        if (needsSignin) {
-          needsSigninUsers.add(needsSignin);
-        }
-        return React76.createElement(
-          "div",
-          { className: "wonder-accounts-panel" },
-          React76.createElement(
+          return React78.createElement(
             "div",
-            { className: "wonder-accounts-header" },
-            React76.createElement("h3", null, "Accounts"),
-            current && React76.createElement(
-              "span",
-              { className: "wonder-accounts-current" },
-              "Current: ",
-              current.name,
-              " (",
-              current.gitEmail,
-              ")"
-            )
-          ),
-          notice && React76.createElement("div", { className: "wonder-accounts-notice" }, notice),
-          error3 && React76.createElement("div", { className: "wonder-accounts-error" }, error3),
-          status2 && React76.createElement(
-            "div",
-            { className: `wonder-accounts-status ${status2.mismatch ? "wonder-accounts-status--mismatch" : ""}` },
-            React76.createElement("h4", null, "This project"),
-            React76.createElement(
+            { className: "wa-standalone-scroll" },
+            React78.createElement(
               "div",
-              { className: "wonder-accounts-status-row" },
-              React76.createElement("span", null, "Commits as"),
-              React76.createElement("strong", null, commitLabel(status2))
-            ),
-            React76.createElement(
-              "div",
-              { className: "wonder-accounts-status-row" },
-              React76.createElement("span", null, "gh active"),
-              React76.createElement("strong", null, (_c2 = status2.ghActiveAccount) !== null && _c2 !== void 0 ? _c2 : status2.ghAvailable ? "no active account" : "gh CLI unavailable")
-            ),
-            React76.createElement(
-              "div",
-              { className: "wonder-accounts-status-row" },
-              React76.createElement("span", null, "Pushes as"),
-              React76.createElement(
-                "strong",
-                null,
-                (_d = status2.pushAccount) !== null && _d !== void 0 ? _d : "unknown",
-                status2.repoPushAccount ? " (this project)" : status2.pushAccount ? " (gh active account)" : ""
-              )
-            ),
-            status2.mismatch && React76.createElement(
-              "div",
-              { className: "wonder-accounts-status-warning" },
-              "Commits as ",
-              (_e2 = status2.expectedAccount) !== null && _e2 !== void 0 ? _e2 : commitLabel(status2),
-              ", pushes as ",
-              (_f = status2.pushAccount) !== null && _f !== void 0 ? _f : "unknown"
-            ),
-            status2.warnings.filter((warning2) => !warning2.startsWith("Commits as ")).map((warning2) => React76.createElement("div", { key: warning2, className: "wonder-accounts-status-warning" }, warning2))
-          ),
-          needsSigninUsers.size > 0 && React76.createElement("div", { className: "wonder-accounts-signin" }, [...needsSigninUsers].map((username) => React76.createElement(
-            "div",
-            { key: username, className: "wonder-accounts-signin-row" },
-            React76.createElement(
-              "span",
-              null,
-              "Not signed in to gh as ",
-              username
-            ),
-            React76.createElement("button", { className: "wonder-accounts-btn wonder-accounts-btn--signin", onClick: /* @__PURE__ */ __name(() => void handleSignin(username), "onClick") }, "Sign in")
-          ))),
-          React76.createElement(
-            "div",
-            { className: "wonder-accounts-list" },
-            accounts.length === 0 && React76.createElement("div", { className: "wonder-accounts-empty" }, "No accounts yet. Add one below."),
-            accounts.map((account) => React76.createElement(
-              "div",
-              { key: account.id, className: `wonder-accounts-entry ${currentId === account.id ? "wonder-accounts-entry--active" : ""}` },
-              React76.createElement(
+              { className: "wa-view wa-accounts-view wonder-accounts-panel" },
+              React78.createElement(
                 "div",
-                { className: "wonder-accounts-entry-main" },
-                React76.createElement("strong", null, account.name),
-                React76.createElement(
+                { className: "wa-empty-card" },
+                React78.createElement(
                   "span",
-                  { className: "wonder-accounts-entry-meta" },
-                  account.gitName,
-                  " <",
-                  account.gitEmail,
-                  ">"
+                  { className: "wa-empty-icon" },
+                  React78.createElement("span", { className: codicon("account"), "aria-hidden": "true" })
                 ),
-                account.githubUsername && React76.createElement(
-                  "span",
-                  { className: "wonder-accounts-entry-meta" },
-                  "GitHub: ",
-                  account.githubUsername
-                ),
-                account.isDefault && React76.createElement("span", { className: "wonder-accounts-entry-badge" }, "default"),
-                currentId === account.id && React76.createElement("span", { className: "wonder-accounts-entry-badge" }, "active")
-              ),
-              React76.createElement(
-                "div",
-                { className: "wonder-accounts-entry-actions" },
-                currentId !== account.id && React76.createElement("button", { className: "wonder-accounts-btn wonder-accounts-btn--switch", onClick: /* @__PURE__ */ __name(() => void handleSwitch(account), "onClick") }, "Switch"),
-                !account.isDefault && React76.createElement("button", { className: "wonder-accounts-btn wonder-accounts-btn--default", onClick: /* @__PURE__ */ __name(() => void handleSetDefault(account), "onClick") }, "Set default"),
-                React76.createElement("button", { className: "wonder-accounts-btn wonder-accounts-btn--delete", onClick: /* @__PURE__ */ __name(() => void handleDelete(account.id), "onClick") }, "Delete")
-              )
-            ))
-          ),
-          React76.createElement("div", { className: "wonder-accounts-divider" }),
-          React76.createElement(
-            "form",
-            { className: "wonder-accounts-form", onSubmit: handleAdd },
-            React76.createElement("h4", null, "Add account"),
-            React76.createElement(
-              "div",
-              { className: "wonder-accounts-field" },
-              React76.createElement("label", null, "Name"),
-              React76.createElement("input", { value: name2, onChange: /* @__PURE__ */ __name((e2) => setName(e2.target.value), "onChange"), placeholder: "e.g. Work", disabled: adding })
-            ),
-            React76.createElement(
-              "div",
-              { className: "wonder-accounts-field" },
-              React76.createElement("label", null, "Git user name"),
-              React76.createElement("input", { value: gitName, onChange: /* @__PURE__ */ __name((e2) => setGitName(e2.target.value), "onChange"), placeholder: "e.g. Haider", disabled: adding })
-            ),
-            React76.createElement(
-              "div",
-              { className: "wonder-accounts-field" },
-              React76.createElement("label", null, "Git email"),
-              React76.createElement("input", { value: gitEmail, onChange: /* @__PURE__ */ __name((e2) => setGitEmail(e2.target.value), "onChange"), placeholder: "e.g. you@example.com", disabled: adding })
-            ),
-            React76.createElement(
-              "div",
-              { className: "wonder-accounts-field" },
-              React76.createElement("label", null, "GitHub username"),
-              React76.createElement("input", { value: githubUsername, onChange: /* @__PURE__ */ __name((e2) => setGithubUsername(e2.target.value), "onChange"), placeholder: "e.g. Haider328462", disabled: adding })
-            ),
-            React76.createElement(
-              "div",
-              { className: "wonder-accounts-field" },
-              React76.createElement(
-                "label",
-                null,
-                React76.createElement("input", { type: "checkbox", checked: isDefault, onChange: /* @__PURE__ */ __name((e2) => setIsDefault(e2.target.checked), "onChange"), disabled: adding }),
-                "Make default account"
-              )
-            ),
-            React76.createElement("button", { type: "submit", className: "wonder-accounts-btn wonder-accounts-btn--add", disabled: adding || !name2 || !gitName || !gitEmail }, adding ? "Adding\u2026" : "Add account")
-          ),
-          React76.createElement("div", { className: "wonder-accounts-divider" }),
-          React76.createElement(
-            "div",
-            { className: "wonder-accounts-switch-options" },
-            React76.createElement("h4", null, "Switch options"),
-            React76.createElement(
-              "div",
-              { className: "wonder-accounts-field" },
-              React76.createElement(
-                "label",
-                null,
-                React76.createElement("input", { type: "checkbox", checked: applyGitLocal, onChange: /* @__PURE__ */ __name((e2) => setApplyGitLocal(e2.target.checked), "onChange") }),
-                "Commit as this account in this project only (local .git/config)"
-              )
-            ),
-            React76.createElement(
-              "div",
-              { className: "wonder-accounts-field" },
-              React76.createElement(
-                "label",
-                null,
-                React76.createElement("input", { type: "checkbox", checked: applyGitGlobal, onChange: /* @__PURE__ */ __name((e2) => setApplyGitGlobal(e2.target.checked), "onChange") }),
-                "Also change my global git identity (~/.gitconfig)"
-              )
-            ),
-            React76.createElement(
-              "div",
-              { className: "wonder-accounts-field" },
-              React76.createElement(
-                "label",
-                null,
-                React76.createElement("input", { type: "checkbox", checked: applyGithubLogin, onChange: /* @__PURE__ */ __name((e2) => setApplyGithubLogin(e2.target.checked), "onChange") }),
-                "Switch my GitHub login (gh auth switch)"
-              )
-            ),
-            React76.createElement(
-              "div",
-              { className: "wonder-accounts-field" },
-              React76.createElement(
-                "label",
-                null,
-                React76.createElement("input", { type: "checkbox", checked: applyRepoCredentials, onChange: /* @__PURE__ */ __name((e2) => setApplyRepoCredentials(e2.target.checked), "onChange") }),
-                "Push from this project as this account (per-project credentials via gh)"
+                React78.createElement("strong", null, "No folder open"),
+                React78.createElement("p", null, "Open a folder to manage Git and GitHub accounts.")
               )
             )
-          ),
-          loading && React76.createElement("div", { className: "wonder-accounts-loading" }, "Loading\u2026")
-        );
+          );
+        }
+        return React78.createElement("div", { className: "wa-standalone-scroll" }, view === "accounts" ? React78.createElement(AccountsView, { controller, options: options2, onOpenGitConfig: /* @__PURE__ */ __name(() => setView("git"), "onOpenGitConfig") }) : React78.createElement(GitConfigView, { controller, options: options2, onOptionsChange: setOptions2, onOpenAccounts: /* @__PURE__ */ __name(() => setView("accounts"), "onOpenAccounts") }));
       }, "WonderAccountsPanel");
+      WonderAccountsPanel.displayName = "WonderAccountsPanel";
     }
   });
 
@@ -778645,7 +779681,7 @@ ${this.description}`;
     const pad = /* @__PURE__ */ __name((value2, width2 = 2) => String(value2).padStart(width2, "0"), "pad");
     return `${pad(date.getHours())}:${pad(date.getMinutes())}:${pad(date.getSeconds())}.${pad(date.getMilliseconds(), 3)}`;
   }
-  var __decorate218, WONDER_VIEW_CONTAINER_ID, WONDER_OUTPUT_CHANNEL, WONDER_STATUS_BAR_ID, WONDER_ACCOUNTS_STATUS_BAR_ID, WONDER_UPDATE_STATUS_BAR_ID, AMBER_STATUS_COLOR, UPDATE_CHECK_DELAY_MS, UPDATE_CHECK_INTERVAL_MS, WonderViewContribution, WonderPreferenceContribution, WonderContribution;
+  var __decorate219, WONDER_VIEW_CONTAINER_ID, WONDER_OUTPUT_CHANNEL, WONDER_STATUS_BAR_ID, WONDER_ACCOUNTS_STATUS_BAR_ID, WONDER_UPDATE_STATUS_BAR_ID, AMBER_STATUS_COLOR, UPDATE_CHECK_DELAY_MS, UPDATE_CHECK_INTERVAL_MS, WonderViewContribution, WonderPreferenceContribution, WonderContribution;
   var init_wonder_contribution = __esm({
     "../../theia-extensions/wonder-dev/lib/browser/wonder-contribution.js"() {
       init_Buffer();
@@ -778667,8 +779703,9 @@ ${this.description}`;
       init_wonder_graph_widget();
       init_wonder_sidebar_widget();
       init_wonder_accounts_widget();
+      init_wonder_sidebar_service();
       init_wonder_ui_utils();
-      __decorate218 = function(decorators, target3, key, desc) {
+      __decorate219 = function(decorators, target3, key, desc) {
         var c4 = arguments.length, r4 = c4 < 3 ? target3 : desc === null ? desc = Object.getOwnPropertyDescriptor(target3, key) : desc, d4;
         if (typeof Reflect === "object" && typeof Reflect.decorate === "function") r4 = Reflect.decorate(decorators, target3, key, desc);
         else for (var i5 = decorators.length - 1; i5 >= 0; i5--) if (d4 = decorators[i5]) r4 = (c4 < 3 ? d4(r4) : c4 > 3 ? d4(target3, key, r4) : d4(target3, key)) || r4;
@@ -778702,7 +779739,7 @@ ${this.description}`;
           await this.openView({ activate: false });
         }
       };
-      WonderViewContribution = __decorate218([
+      WonderViewContribution = __decorate219([
         Kt()
       ], WonderViewContribution);
       WonderPreferenceContribution = class WonderPreferenceContribution2 {
@@ -778728,7 +779765,7 @@ ${this.description}`;
           };
         }
       };
-      WonderPreferenceContribution = __decorate218([
+      WonderPreferenceContribution = __decorate219([
         Kt()
       ], WonderPreferenceContribution);
       __name(samePath, "samePath");
@@ -778826,6 +779863,18 @@ ${this.description}`;
           this.updateStatusBar();
           void this.queueSync().then(() => this.refreshAccountsStatusBar());
           this.scheduleUpdateChecks();
+        }
+        async onDidInitializeLayout() {
+          try {
+            const legacy = this.widgetManager.tryGetWidget(WonderAccountsWidget.ID);
+            if (legacy && legacy.isAttached) {
+              this.sidebarService.setView("accounts");
+              await this.shell.closeWidget(legacy.id);
+              await this.wonderView.openView({ activate: true });
+            }
+          } catch (error3) {
+            this.log("warn", `Could not migrate legacy Accounts panel: ${describeError(error3)}`);
+          }
         }
         onStop() {
           this.disposed = true;
@@ -779264,9 +780313,8 @@ Click to open the graph and retry or restart the engine.`
         }
         async openAccountsCommand() {
           try {
-            const widget = await this.widgetManager.getOrCreateWidget(WonderAccountsWidget.ID);
-            await this.shell.addWidget(widget, { area: "left" });
-            await this.shell.activateWidget(WonderAccountsWidget.ID);
+            this.sidebarService.setView("accounts");
+            await this.wonderView.openView({ activate: true });
           } catch (error3) {
             this.notifyError("Could not open Accounts panel", error3);
           }
@@ -779630,57 +780678,316 @@ Click to open the graph and retry or restart the engine.`
           }
         }
       };
-      __decorate218([
+      __decorate219([
         Yt(WonderClientService)
       ], WonderContribution.prototype, "client", void 0);
-      __decorate218([
+      __decorate219([
         Yt(WorkspaceService)
       ], WonderContribution.prototype, "workspaceService", void 0);
-      __decorate218([
+      __decorate219([
         Yt(WidgetManager)
       ], WonderContribution.prototype, "widgetManager", void 0);
-      __decorate218([
+      __decorate219([
         Yt(ApplicationShell)
       ], WonderContribution.prototype, "shell", void 0);
-      __decorate218([
+      __decorate219([
         Yt(CommandRegistry3)
       ], WonderContribution.prototype, "commandRegistry", void 0);
-      __decorate218([
+      __decorate219([
         Yt(CommandService)
       ], WonderContribution.prototype, "commands", void 0);
-      __decorate218([
+      __decorate219([
         Yt(MessageService)
       ], WonderContribution.prototype, "messageService", void 0);
-      __decorate218([
+      __decorate219([
         Yt(OutputChannelManager)
       ], WonderContribution.prototype, "outputChannelManager", void 0);
-      __decorate218([
+      __decorate219([
         Yt(StatusBar)
       ], WonderContribution.prototype, "statusBar", void 0);
-      __decorate218([
+      __decorate219([
         Yt(FrontendApplicationStateService)
       ], WonderContribution.prototype, "appState", void 0);
-      __decorate218([
+      __decorate219([
         Yt(PreferenceService)
       ], WonderContribution.prototype, "preferences", void 0);
-      __decorate218([
+      __decorate219([
         Yt(FileDialogService)
       ], WonderContribution.prototype, "fileDialogService", void 0);
-      __decorate218([
+      __decorate219([
         Yt(FileService)
       ], WonderContribution.prototype, "fileService", void 0);
-      __decorate218([
+      __decorate219([
         Yt(EditorManager)
       ], WonderContribution.prototype, "editorManager", void 0);
-      __decorate218([
+      __decorate219([
         Yt(ThemeService)
       ], WonderContribution.prototype, "themeService", void 0);
-      __decorate218([
+      __decorate219([
         Yt(OpenerService3)
       ], WonderContribution.prototype, "openerService", void 0);
-      WonderContribution = __decorate218([
+      __decorate219([
+        Yt(WonderSidebarService)
+      ], WonderContribution.prototype, "sidebarService", void 0);
+      __decorate219([
+        Yt(WonderViewContribution)
+      ], WonderContribution.prototype, "wonderView", void 0);
+      WonderContribution = __decorate219([
         Kt()
       ], WonderContribution);
+    }
+  });
+
+  // ../../theia-extensions/wonder-dev/lib/browser/wonder-nav-enhancement.js
+  var __decorate220, NAV_LABELS, WonderNavContribution;
+  var init_wonder_nav_enhancement = __esm({
+    "../../theia-extensions/wonder-dev/lib/browser/wonder-nav-enhancement.js"() {
+      init_Buffer();
+      init_inversify();
+      __decorate220 = function(decorators, target3, key, desc) {
+        var c4 = arguments.length, r4 = c4 < 3 ? target3 : desc === null ? desc = Object.getOwnPropertyDescriptor(target3, key) : desc, d4;
+        if (typeof Reflect === "object" && typeof Reflect.decorate === "function") r4 = Reflect.decorate(decorators, target3, key, desc);
+        else for (var i5 = decorators.length - 1; i5 >= 0; i5--) if (d4 = decorators[i5]) r4 = (c4 < 3 ? d4(r4) : c4 > 3 ? d4(target3, key, r4) : d4(target3, key)) || r4;
+        return c4 > 3 && r4 && Object.defineProperty(target3, key, r4), r4;
+      };
+      NAV_LABELS = {
+        "shell-tab-explorer-view-container": "Explorer",
+        "shell-tab-wonder-container": "Intelligence Graph",
+        "shell-tab-scm-view-container": "Source Control",
+        "shell-tab-search-view-container": "Search",
+        "shell-tab-vsx-extensions-view-container": "Extensions"
+      };
+      WonderNavContribution = class WonderNavContribution2 {
+        static {
+          __name(this, "WonderNavContribution");
+        }
+        constructor() {
+          this.scheduled = false;
+          this.disposed = false;
+          this.onKeyDown = (event) => {
+            const target3 = event.target instanceof HTMLElement ? event.target : void 0;
+            const container = this.observedContainer;
+            if (!target3 || !container) {
+              return;
+            }
+            const menuItem = target3.closest(".theia-sidebar-menu-item");
+            if (menuItem && container.contains(menuItem)) {
+              if (event.key === "Enter" || event.key === " ") {
+                event.preventDefault();
+                event.stopPropagation();
+                menuItem.click();
+              }
+              return;
+            }
+            const tab = target3.closest(".lm-TabBar-tab");
+            if (!tab || !container.contains(tab)) {
+              return;
+            }
+            if (event.key === "Tab") {
+              this.clearPendingFocus();
+              return;
+            }
+            const tabs = this.visibleTabs();
+            const index3 = tabs.indexOf(tab);
+            if (index3 < 0 || tabs.length === 0) {
+              return;
+            }
+            if (event.key === "Enter" || event.key === " ") {
+              event.preventDefault();
+              event.stopPropagation();
+              this.activateTab(tab);
+              this.retainFocus(tab);
+              return;
+            }
+            let nextIndex;
+            if (event.key === "ArrowDown" || event.key === "ArrowRight") {
+              nextIndex = (index3 + 1) % tabs.length;
+            } else if (event.key === "ArrowUp" || event.key === "ArrowLeft") {
+              nextIndex = (index3 - 1 + tabs.length) % tabs.length;
+            } else if (event.key === "Home") {
+              nextIndex = 0;
+            } else if (event.key === "End") {
+              nextIndex = tabs.length - 1;
+            }
+            if (nextIndex === void 0) {
+              return;
+            }
+            event.preventDefault();
+            event.stopPropagation();
+            const next = tabs[nextIndex];
+            if (!next.classList.contains("lm-mod-current")) {
+              this.activateTab(next);
+            }
+            this.retainFocus(next);
+          };
+          this.onDocumentFocusIn = (event) => {
+            const pending = this.pendingFocus;
+            if (!pending) {
+              return;
+            }
+            const target3 = event.target;
+            if (target3 instanceof Node && (target3 === pending || pending.contains(target3))) {
+              return;
+            }
+            if (!pending.isConnected) {
+              this.clearPendingFocus();
+              return;
+            }
+            pending.focus({ preventScroll: true });
+          };
+          this.onDocumentPointerDown = () => {
+            this.clearPendingFocus();
+          };
+        }
+        onStart() {
+          this.bodyObserver = new MutationObserver(() => this.schedule());
+          this.bodyObserver.observe(document.body, { childList: true, subtree: true });
+          document.addEventListener("focusin", this.onDocumentFocusIn, true);
+          document.addEventListener("pointerdown", this.onDocumentPointerDown, true);
+          this.schedule();
+        }
+        onStop() {
+          var _a4, _b3, _c2;
+          this.disposed = true;
+          this.clearPendingFocus();
+          (_a4 = this.bodyObserver) === null || _a4 === void 0 ? void 0 : _a4.disconnect();
+          (_b3 = this.containerObserver) === null || _b3 === void 0 ? void 0 : _b3.disconnect();
+          (_c2 = this.observedContainer) === null || _c2 === void 0 ? void 0 : _c2.removeEventListener("keydown", this.onKeyDown, true);
+          document.removeEventListener("focusin", this.onDocumentFocusIn, true);
+          document.removeEventListener("pointerdown", this.onDocumentPointerDown, true);
+          this.bodyObserver = void 0;
+          this.containerObserver = void 0;
+          this.observedContainer = void 0;
+        }
+        schedule() {
+          if (this.scheduled || this.disposed) {
+            return;
+          }
+          this.scheduled = true;
+          window.requestAnimationFrame(() => {
+            this.scheduled = false;
+            if (!this.disposed) {
+              this.enhance();
+            }
+          });
+        }
+        enhance() {
+          var _a4, _b3, _c2, _d, _e2, _f, _g;
+          const bar = document.querySelector(".theia-app-left");
+          const container = (_a4 = bar === null || bar === void 0 ? void 0 : bar.closest(".theia-app-sidebar-container")) !== null && _a4 !== void 0 ? _a4 : void 0;
+          if (!container) {
+            return;
+          }
+          if (this.observedContainer !== container) {
+            (_b3 = this.containerObserver) === null || _b3 === void 0 ? void 0 : _b3.disconnect();
+            (_c2 = this.observedContainer) === null || _c2 === void 0 ? void 0 : _c2.removeEventListener("keydown", this.onKeyDown, true);
+            this.observedContainer = container;
+            container.addEventListener("keydown", this.onKeyDown, true);
+            this.containerObserver = new MutationObserver(() => this.schedule());
+            this.containerObserver.observe(container, {
+              childList: true,
+              subtree: true,
+              attributes: true,
+              attributeFilter: ["class"]
+            });
+          }
+          const tabs = this.allTabs();
+          const current = tabs.find((tab) => tab.classList.contains("lm-mod-current") && tab.offsetParent !== null);
+          for (const tab of tabs) {
+            const visible = tab.offsetParent !== null;
+            const label = (_g = (_d = NAV_LABELS[tab.id]) !== null && _d !== void 0 ? _d : (_f = (_e2 = tab.querySelector(".lm-TabBar-tabLabel")) === null || _e2 === void 0 ? void 0 : _e2.textContent) === null || _f === void 0 ? void 0 : _f.trim()) !== null && _g !== void 0 ? _g : "View";
+            this.setAttr(tab, "role", "tab");
+            this.setAttr(tab, "aria-label", label);
+            this.setAttr(tab, "aria-selected", visible && tab === current ? "true" : "false");
+            if (!visible) {
+              this.setAttr(tab, "tabindex", "-1");
+              this.setAttr(tab, "aria-hidden", "true");
+            } else {
+              tab.removeAttribute("aria-hidden");
+              this.setAttr(tab, "tabindex", current ? tab === current ? "0" : "-1" : tab === this.visibleTabs()[0] ? "0" : "-1");
+            }
+          }
+          const list2 = bar === null || bar === void 0 ? void 0 : bar.querySelector(".lm-TabBar-content");
+          if (list2) {
+            this.setAttr(list2, "role", "tablist");
+            this.setAttr(list2, "aria-orientation", "vertical");
+            this.setAttr(list2, "aria-label", "Main navigation");
+          }
+          for (const item of Array.from(container.querySelectorAll(".theia-sidebar-menu-item"))) {
+            const icon = item.querySelector("i");
+            const label = (icon === null || icon === void 0 ? void 0 : icon.classList.contains("codicon-settings-gear")) ? "Settings" : "View menu";
+            this.setAttr(item, "role", "button");
+            this.setAttr(item, "aria-label", label);
+            this.setAttr(item, "aria-haspopup", "menu");
+            this.setAttr(item, "tabindex", "0");
+          }
+        }
+        setAttr(element2, name2, value2) {
+          if (element2.getAttribute(name2) !== value2) {
+            element2.setAttribute(name2, value2);
+          }
+        }
+        allTabs() {
+          const container = this.observedContainer;
+          if (!container) {
+            return [];
+          }
+          return Array.from(container.querySelectorAll(".theia-app-left .lm-TabBar-content > .lm-TabBar-tab"));
+        }
+        visibleTabs() {
+          return this.allTabs().filter((tab) => tab.offsetParent !== null).sort((a4, b4) => {
+            const ra = a4.getBoundingClientRect();
+            const rb = b4.getBoundingClientRect();
+            return ra.top - rb.top || ra.left - rb.left;
+          });
+        }
+        /**
+         * Keep keyboard focus on the tab while its view container activates. Theia
+         * focuses the newly activated widget (for example, the Explorer tree) on a
+         * later tick, which would otherwise drop focus out of the tab list after
+         * one arrow press.
+         */
+        retainFocus(tab) {
+          this.clearPendingFocus();
+          this.pendingFocus = tab;
+          tab.focus({ preventScroll: true });
+          this.pendingFocusTimer = window.setTimeout(() => this.clearPendingFocus(), 500);
+          window.requestAnimationFrame(() => {
+            if (this.pendingFocus === tab && tab.isConnected) {
+              tab.focus({ preventScroll: true });
+            }
+          });
+        }
+        clearPendingFocus() {
+          if (this.pendingFocusTimer !== void 0) {
+            window.clearTimeout(this.pendingFocusTimer);
+            this.pendingFocusTimer = void 0;
+          }
+          this.pendingFocus = void 0;
+        }
+        activateTab(tab) {
+          var _a4;
+          const rect = tab.getBoundingClientRect();
+          const target3 = (_a4 = tab.querySelector(".lm-TabBar-tabIcon")) !== null && _a4 !== void 0 ? _a4 : tab;
+          const init2 = {
+            bubbles: true,
+            cancelable: true,
+            composed: true,
+            clientX: rect.left + rect.width / 2,
+            clientY: rect.top + rect.height / 2,
+            button: 0,
+            buttons: 1,
+            pointerId: 1,
+            pointerType: "mouse",
+            isPrimary: true
+          };
+          target3.dispatchEvent(new PointerEvent("pointerdown", init2));
+          target3.dispatchEvent(new PointerEvent("pointerup", Object.assign(Object.assign({}, init2), { buttons: 0 })));
+        }
+      };
+      WonderNavContribution = __decorate220([
+        Kt()
+      ], WonderNavContribution);
     }
   });
 
@@ -779694,6 +781001,7 @@ Click to open the graph and retry or restart the engine.`
     "../../theia-extensions/wonder-dev/lib/browser/wonder-frontend-module.js"() {
       init_Buffer();
       init_wonder();
+      init_wonder_soft_aether();
       init_inversify();
       init_browser3();
       init_common2();
@@ -779703,8 +781011,11 @@ Click to open the graph and retry or restart the engine.`
       init_wonder_graph_widget();
       init_wonder_sidebar_widget();
       init_wonder_accounts_widget();
+      init_wonder_sidebar_service();
+      init_wonder_nav_enhancement();
       wonder_frontend_module_default = new kt((bind6) => {
         bind6(WonderClientService).toSelf().inSingletonScope();
+        bind6(WonderSidebarService).toSelf().inSingletonScope();
         bind6(WonderGraphWidget).toSelf();
         bind6(WidgetFactory).toDynamicValue(({ container }) => ({
           id: WonderGraphWidget.ID,
@@ -779740,11 +781051,23 @@ Click to open the graph and retry or restart the engine.`
               canHide: false,
               initiallyCollapsed: false
             });
+            const titled = viewContainer;
+            const baseUpdateTitle = titled.updateTitle.bind(viewContainer);
+            titled.updateTitle = () => {
+              baseUpdateTitle();
+              const caption = sidebar.title.caption;
+              if (caption && viewContainer.title.caption !== caption) {
+                viewContainer.title.caption = caption;
+              }
+            };
+            titled.updateTitle();
             return viewContainer;
           }, "createWidget")
         })).inSingletonScope();
         bindViewContribution(bind6, WonderViewContribution);
         bind6(FrontendApplicationContribution).toService(WonderViewContribution);
+        bind6(WonderNavContribution).toSelf().inSingletonScope();
+        bind6(FrontendApplicationContribution).toService(WonderNavContribution);
         bind6(WonderContribution).toSelf().inSingletonScope();
         bind6(FrontendApplicationContribution).toService(WonderContribution);
         bind6(CommandContribution).toService(WonderContribution);

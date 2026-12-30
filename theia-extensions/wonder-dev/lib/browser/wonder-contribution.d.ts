@@ -20,6 +20,7 @@ import { EngineStateNotification, InitOptions, StatusDto, UpdateCheckResult, Upd
 import { WonderClientService } from './wonder-client-service.js';
 import { WonderGraphWidget } from './wonder-graph-widget.js';
 import { WonderSidebarWidget } from './wonder-sidebar-widget.js';
+import { WonderSidebarService } from './wonder-sidebar-service.js';
 export declare const WONDER_VIEW_CONTAINER_ID = "wonder-container";
 export declare const WONDER_OUTPUT_CHANNEL = "Wonder Engine";
 /**
@@ -66,6 +67,8 @@ export declare class WonderContribution implements FrontendApplicationContributi
     protected readonly editorManager: EditorManager;
     protected readonly themeService: ThemeService;
     protected readonly openerService: OpenerService;
+    protected readonly sidebarService: WonderSidebarService;
+    protected readonly wonderView: WonderViewContribution;
     protected output: OutputChannel | undefined;
     /** Live engine sessions keyed by the canonical root reported by the backend. */
     protected readonly sessions: Map<string, WonderSessionInfo>;
@@ -80,6 +83,7 @@ export declare class WonderContribution implements FrontendApplicationContributi
     protected updateCheckTimer: ReturnType<typeof setTimeout> | undefined;
     protected updateCheckInterval: ReturnType<typeof setInterval> | undefined;
     onStart(): Promise<void>;
+    onDidInitializeLayout(): Promise<void>;
     onStop(): void;
     registerCommands(commands: CommandRegistry): void;
     registerMenus(menus: MenuModelRegistry): void;

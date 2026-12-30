@@ -14732,9 +14732,9 @@ var init_watcher = __esm({
   }
 });
 
-// node-file:/mnt/Data/Projects/wonder-dev-suite/wonder-ide/node_modules/@parcel/watcher-linux-x64-glibc/watcher.node
+// node-file:/mnt/Data/Personal stuff/Projects/wonder-dev-suite/wonder-ide/node_modules/@parcel/watcher-linux-x64-glibc/watcher.node
 var require_watcher = __commonJS({
-  "node-file:/mnt/Data/Projects/wonder-dev-suite/wonder-ide/node_modules/@parcel/watcher-linux-x64-glibc/watcher.node"(exports, module) {
+  "node-file:/mnt/Data/Personal stuff/Projects/wonder-dev-suite/wonder-ide/node_modules/@parcel/watcher-linux-x64-glibc/watcher.node"(exports, module) {
     init_watcher();
     try {
       module.exports = __require(watcher_default);

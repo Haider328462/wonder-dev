@@ -7,6 +7,7 @@
  * SPDX-License-Identifier: MIT
  ********************************************************************************/
 import '../../src/browser/style/wonder.css';
+import '../../src/browser/style/wonder-soft-aether.css';
 import { ContainerModule } from '@theia/core/shared/inversify';
 import { bindViewContribution, codicon, FrontendApplicationContribution, KeybindingContribution, ViewContainer, WidgetFactory, WidgetManager } from '@theia/core/lib/browser';
 import { CommandContribution, MenuContribution } from '@theia/core/lib/common';
@@ -16,8 +17,11 @@ import { WONDER_VIEW_CONTAINER_ID, WonderContribution, WonderPreferenceContribut
 import { WonderGraphWidget } from './wonder-graph-widget.js';
 import { WonderSidebarWidget } from './wonder-sidebar-widget.js';
 import { WonderAccountsWidget } from './wonder-accounts-widget.js';
+import { WonderSidebarService } from './wonder-sidebar-service.js';
+import { WonderNavContribution } from './wonder-nav-enhancement.js';
 export default new ContainerModule(bind => {
     bind(WonderClientService).toSelf().inSingletonScope();
+    bind(WonderSidebarService).toSelf().inSingletonScope();
     bind(WonderGraphWidget).toSelf();
     bind(WidgetFactory).toDynamicValue(({ container }) => ({
         id: WonderGraphWidget.ID,
@@ -53,11 +57,23 @@ export default new ContainerModule(bind => {
                 canHide: false,
                 initiallyCollapsed: false
             });
+            const titled = viewContainer;
+            const baseUpdateTitle = titled.updateTitle.bind(viewContainer);
+            titled.updateTitle = () => {
+                baseUpdateTitle();
+                const caption = sidebar.title.caption;
+                if (caption && viewContainer.title.caption !== caption) {
+                    viewContainer.title.caption = caption;
+                }
+            };
+            titled.updateTitle();
             return viewContainer;
         }
     })).inSingletonScope();
     bindViewContribution(bind, WonderViewContribution);
     bind(FrontendApplicationContribution).toService(WonderViewContribution);
+    bind(WonderNavContribution).toSelf().inSingletonScope();
+    bind(FrontendApplicationContribution).toService(WonderNavContribution);
     bind(WonderContribution).toSelf().inSingletonScope();
     bind(FrontendApplicationContribution).toService(WonderContribution);
     bind(CommandContribution).toService(WonderContribution);
